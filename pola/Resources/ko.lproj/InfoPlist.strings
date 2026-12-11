@@ -1,0 +1,5 @@
+/* Permission prompts (localized Info.plist values) */
+"NSCameraUsageDescription" = "Poly는 즉석 필름처럼 현상되는 사진, 비디오, 타임랩스를 찍기 위해 카메라를 사용합니다.";
+"NSMicrophoneUsageDescription" = "Poly는 비디오 인화의 소리를 녹음하기 위해 마이크를 사용합니다. 오디오는 언제든지 끌 수 있습니다.";
+"NSLocationWhenInUseUsageDescription" = "Poly는 각 사진을 찍은 장소를 저장하므로 인화를 뒤집어 지도에서 볼 수 있습니다. 위치는 보관함과 iCloud에만 저장됩니다.";
+"NSPhotoLibraryAddUsageDescription" = "Poly는 저장을 선택하면 완성된 인화를 사진 보관함에 저장합니다.";

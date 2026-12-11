@@ -196,6 +196,9 @@
 				es,
 				fr,
 				de,
+				ja,
+				ko,
+				"pt-BR",
 			);
 			mainGroup = 3B66EB102FD6BB8100C775B0;
 			minimizedProjectReferenceProxies = 1;
@@ -283,7 +286,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.10;
+				MARKETING_VERSION = 1.0.11;
 				MTL_COMPILER_FLAGS = "-fcikernel";
 				MTLLINKER_FLAGS = "-cikernel";
 				PRODUCT_BUNDLE_IDENTIFIER = com.giusscos.pola;
@@ -332,7 +335,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.10;
+				MARKETING_VERSION = 1.0.11;
 				MTL_COMPILER_FLAGS = "-fcikernel";
 				MTLLINKER_FLAGS = "-cikernel";
 				PRODUCT_BUNDLE_IDENTIFIER = com.giusscos.pola;
@@ -493,7 +496,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.10;
+				MARKETING_VERSION = 1.0.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.giusscos.pola.PolyWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -526,7 +529,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.10;
+				MARKETING_VERSION = 1.0.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.giusscos.pola.PolyWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

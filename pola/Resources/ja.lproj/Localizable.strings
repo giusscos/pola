@@ -1,0 +1,357 @@
+/* Settings */
+"Settings" = "設定";
+"Language" = "言語";
+"Premium" = "プレミアム";
+"Premium Active" = "プレミアム有効";
+"All features unlocked" = "すべての機能が使えます";
+"Unlock Poly Premium" = "Poly プレミアムを解除";
+"Camera" = "カメラ";
+"Default Filter" = "デフォルトのフィルム";
+"None" = "なし";
+"Video" = "ビデオ";
+"Record audio" = "音声を録音";
+"Save as a video print" = "ビデオプリントとして保存";
+"All frames combined into one video" = "すべてのフレームを1本のビデオに";
+"Time Lapse" = "タイムラプス";
+"Library" = "ライブラリ";
+"1 Column" = "1列";
+"2 Columns" = "2列";
+"3 Columns" = "3列";
+"Grid Columns" = "グリッドの列数";
+"Prints" = "プリント";
+"Caption Font" = "キャプションのフォント";
+"Font Weight" = "フォントの太さ";
+"Caption prompt after photo" = "撮影後にキャプションを入力";
+"iCloud" = "iCloud";
+"Sync with iCloud" = "iCloudと同期";
+"Privacy" = "プライバシー";
+"Privacy Policy" = "プライバシーポリシー";
+"Terms of Use" = "利用規約";
+"App" = "アプリ";
+"Feedback" = "フィードバック";
+"Show Onboarding" = "紹介画面を表示";
+
+/* Camera / ContentView */
+"Camera access required" = "カメラへのアクセスが必要です";
+"Turn on camera access in Settings to start shooting." = "撮影を始めるには、設定でカメラへのアクセスをオンにしてください。";
+"Open Settings" = "設定を開く";
+"Add a note..." = "メモを追加...";
+"Skip" = "スキップ";
+"Done" = "完了";
+"FILM" = "フィルム";
+"VIDEO" = "ビデオ";
+"PHOTO" = "写真";
+"TIME LAPSE" = "タイムラプス";
+"Interval" = "間隔";
+"Duration" = "長さ";
+"Output" = "出力";
+
+/* Library */
+"No Photos Yet" = "まだ写真がありません";
+"Take your first photo to see it here" = "最初の1枚を撮るとここに表示されます";
+"Share" = "共有";
+"Delete" = "削除";
+"Cancel" = "キャンセル";
+"Select" = "選択";
+"Filter" = "絞り込み";
+"Sort" = "並べ替え";
+"Grid" = "グリッド";
+"Edit Caption & Notes" = "キャプションとメモを編集";
+"Save to Photos" = "写真に保存";
+"Delete this photo?" = "この写真を削除しますか？";
+"1 item" = "1項目";
+"%d items" = "%d項目";
+"Delete 1 photo?" = "1枚の写真を削除しますか？";
+"Delete %d photos?" = "%d枚の写真を削除しますか？";
+
+/* EditPolaroidSheet */
+"Short note..." = "ひとこと...";
+"Caption (front strip)" = "キャプション（表の余白）";
+"Back of the print" = "プリントの裏面";
+"Write something on the back..." = "裏面に何か書く...";
+"Show map on back" = "裏面に地図を表示";
+"Map" = "地図";
+"Disable to show your note instead of the map." = "オフにすると、地図の代わりにメモを表示します。";
+"Edit Print" = "プリントを編集";
+
+/* Onboarding */
+"Get Started" = "はじめる";
+"Continue" = "続ける";
+"Poly." = "Poly.";
+"Authentic instant photos,\ndirect from your camera." = "本物のインスタント写真を、\nあなたのカメラから。";
+"Camera\nAccess" = "カメラへの\nアクセス";
+
+/* Paywall */
+"Caption Style" = "キャプションのスタイル";
+"6 fonts × 4 weights" = "6フォント × 4ウェイト";
+"Clean Exports" = "ロゴなしで書き出し";
+"Poly Premium" = "Poly プレミアム";
+"Unlock the full experience" = "すべての機能を楽しもう";
+"BEST VALUE" = "いちばんお得";
+"One-time purchase" = "買い切り";
+"Monthly" = "月額";
+"Yearly" = "年額";
+"Lifetime" = "永久ライセンス";
+"Unlock Premium" = "プレミアムを解除";
+"Restore Purchases" = "購入を復元";
+"Continue for Free" = "無料で続ける";
+"Subscriptions auto-renew unless cancelled. Manage in Settings." = "サブスクリプションは解約しない限り自動更新されます。設定で管理できます。";
+
+/* Language change dialog */
+"Apply Language?" = "言語を変更しますか？";
+"Close and reopen the app to fully apply the language changes." = "言語の変更を完全に反映するには、アプリを閉じてもう一度開いてください。";
+"Apply" = "変更";
+
+/* Dynamic format strings */
+"Interval: %d s between shots" = "間隔：撮影ごとに%d秒";
+"Duration: %@" = "長さ：%@";
+"%d separate photo prints" = "%d枚の写真プリント";
+"Total frames: %d" = "合計フレーム数：%d";
+"Between photos: %d s" = "撮影間隔：%d秒";
+"Total duration: %d s" = "合計時間：%d秒";
+
+/* Conversion & premium experience */
+"Show app logo on exports" = "書き出しにアプリのロゴを表示";
+"Manage Subscription" = "サブスクリプションを管理";
+"Upgrade to Lifetime" = "買い切りにアップグレード";
+"After upgrading to Lifetime, cancel your subscription in Manage Subscription so you aren't charged again." = "買い切りにアップグレードしたら、再度請求されないように「サブスクリプションを管理」から解約してください。";
+"Lifetime — yours forever" = "買い切り — ずっとあなたのもの";
+"%@ · renews %@" = "%@ · %@に更新";
+"%@ · ends %@" = "%@ · %@に終了";
+"Waiting for approval. Premium unlocks as soon as the purchase is approved." = "承認待ちです。購入が承認されるとすぐにプレミアムが使えるようになります。";
+"Free trial · ends %@, then %@" = "無料トライアル · %@に終了、その後%@";
+"Free trial · ends %@" = "無料トライアル · %@に終了";
+"Lifetime unlocked" = "買い切りを購入済み";
+"Your subscription still renews. Cancel it so you aren't charged again." = "サブスクリプションはまだ更新されます。再度請求されないように解約してください。";
+"Date stamp" = "日付スタンプ";
+"Previewing %@" = "%@をプレビュー中";
+"Unlock" = "解除";
+"Remember where you shot it?" = "どこで撮ったか覚えておく？";
+"Double-tap a print to flip it and see a map of where it was taken." = "プリントをダブルタップして裏返すと、撮影した場所の地図が見られます。";
+"Not Now" = "今はしない";
+"Enable Location" = "位置情報をオンにする";
+"Tap any stock to preview it in the viewfinder. SOLVA is on the house." = "フィルムをタップするとファインダーでプレビューできます。SOLVAは無料です。";
+"Pick a stock to give your prints an analog film look." = "フィルムを選んで、プリントにアナログの風合いを。";
+"Frame" = "フレーム";
+"Classic" = "クラシック";
+"NEW" = "NEW";
+"FREE" = "無料";
+"Custom color" = "カスタムカラー";
+"Share as Story" = "ストーリーズで共有";
+"%d FILM STOCKS" = "%d種類のフィルム";
+"Shoot on\nreal film looks" = "本物のフィルムの\n風合いで撮ろう";
+"From warm golden tones to infrared and VHS horror. Pick a stock, press the shutter and watch your print develop." = "温かいゴールドのトーンから、赤外線やVHSホラーまで。フィルムを選んでシャッターを押せば、プリントが現像されていきます。";
+"%d Film Stocks" = "%d種類のフィルム";
+"Colored Frames" = "カラーフレーム";
+"Any border color, on any print" = "どのプリントにも好きな枠の色を";
+"Date Stamp" = "日付スタンプ";
+"Retro date imprint on your shots" = "写真にレトロな日付を写し込み";
+"Print Sheets" = "プリントシート";
+"A4 layouts ready to print at home" = "自宅で印刷できるA4レイアウト";
+"No logo on shares and saves" = "共有・保存時にロゴなし";
+"Every film stock, every look." = "すべてのフィルム、すべての風合い。";
+"Give every print its own color." = "プリントごとに好きな色を。";
+"Make every caption yours." = "キャプションを自分らしく。";
+"Stamp the date like a real film camera." = "本物のフィルムカメラのように日付を。";
+"Print your instant photos at home." = "インスタント写真を自宅で印刷。";
+"Share your prints without the logo." = "ロゴなしでプリントを共有。";
+"You're on a roll" = "いい調子です";
+"Take your prints further with every film stock, frame and font." = "すべてのフィルム、フレーム、フォントでプリントをもっと楽しく。";
+"Shoot with %@" = "%@で撮影";
+"Unlock all %d film stocks and keep every look." = "%d種類すべてのフィルムを解除して、どの風合いもずっと使えます。";
+"This is your last photo on %1$@. Unlock all %2$d film stocks and keep every look." = "%1$@で撮れるのはこれが最後です。%2$d種類すべてのフィルムを解除して、どの風合いもずっと使えます。";
+"Welcome to Premium" = "プレミアムへようこそ";
+"Every film stock, frame and font is now yours. Thank you for supporting Poly." = "すべてのフィルム、フレーム、フォントが使えるようになりました。Polyを応援してくれてありがとう。";
+"Start Shooting" = "撮影を始める";
+
+/* Trial pricing, frame formats & widget */
+"Frame Formats" = "フレームの形";
+"Square, Wide and Mini sizes" = "スクエア、ワイド、ミニ";
+"Shoot square, wide or mini." = "スクエア、ワイド、ミニで撮ろう。";
+"Memories Widget" = "思い出ウィジェット";
+"A print a day on your Home Screen" = "ホーム画面に毎日1枚のプリント";
+"Relive a print every day on your Home Screen." = "ホーム画面で毎日1枚のプリントを振り返ろう。";
+"Memories widget" = "思い出ウィジェット";
+"Touch and hold your Home Screen, tap Edit, then Add Widget and search for Poly." = "ホーム画面を長押しして「編集」→「ウィジェットを追加」をタップし、Polyを検索してください。";
+"Format" = "形";
+"Square" = "スクエア";
+"Wide" = "ワイド";
+"Mini" = "ミニ";
+"%d days" = "%d日間";
+"%d months" = "%dか月";
+"%d years" = "%d年";
+"%@/year" = "%@/年";
+"%@/month" = "%@/月";
+"%@/week" = "%@/週";
+"%@ FREE" = "%@無料";
+"%@/mo · save %d%%" = "%@/月 · %d%%お得";
+"Billed yearly" = "年払い";
+"Billed monthly" = "月払い";
+"Try %@ free" = "%@無料で試す";
+"One-time purchase. Yours forever." = "1回の購入で、ずっとあなたのもの。";
+"%@ free, then %@. Cancel anytime." = "%@無料、その後%@。いつでも解約できます。";
+"%@. Cancel anytime." = "%@。いつでも解約できます。";
+"We'll remind you 2 days before it ends." = "終了の2日前にお知らせします。";
+"Your free trial ends in 2 days" = "無料トライアルはあと2日で終了します";
+"After that, Poly Premium renews at %@. Cancel anytime in Settings > Apple Account > Subscriptions." = "その後、Poly プレミアムは%@で更新されます。「設定」>「Appleアカウント」>「サブスクリプション」からいつでも解約できます。";
+
+/* Previously unlocalized UI, fonts & accessibility */
+"Mirror front camera" = "前面カメラを反転";
+"When enabled, the selfie camera preview and captures appear like a mirror." = "オンにすると、セルフィーのプレビューと写真が鏡のように表示されます。";
+"Print animation" = "プリントのアニメーション";
+"Your prints sync automatically via iCloud. You can manage iCloud access in Settings > Apple Account > iCloud." = "プリントはiCloudで自動的に同期されます。iCloudへのアクセスは「設定」>「Appleアカウント」>「iCloud」で管理できます。";
+"Rate the App" = "アプリを評価";
+"Filters" = "フィルム";
+"Original" = "オリジナル";
+"Processing time lapse…" = "タイムラプスを処理中…";
+"Newest First" = "新しい順";
+"Oldest First" = "古い順";
+"No Results" = "結果なし";
+"No photos matching \"%@\"" = "「%@」に一致する写真はありません";
+"Search captions…" = "キャプションを検索…";
+"Loop" = "ループ";
+"Play Once" = "1回再生";
+"Color" = "カラー";
+"Film stocks, formats, widget & more" = "フィルム、フォーマット、ウィジェットなど";
+"Poly needs your camera to shoot photos, videos and time lapses that develop like instant film." = "Polyはインスタントフィルムのように現像される写真、ビデオ、タイムラプスを撮るためにカメラを使います。";
+"Classic Film and Weird Film packs" = "クラシックフィルムとウィアードフィルムのパック";
+"1 day" = "1日";
+"1 month" = "1か月";
+"1 year" = "1年";
+"premium" = "プレミアム";
+"Handwriting" = "手書き";
+"Default" = "デフォルト";
+"Default Wide" = "デフォルト（ワイド）";
+"Default Narrow" = "デフォルト（ナロー）";
+"Serif" = "セリフ";
+"Rounded" = "丸ゴシック";
+"Thin" = "細字";
+"Normal" = "標準";
+"Semibold" = "やや太字";
+"Bold" = "太字";
+"On" = "オン";
+"Off" = "オフ";
+"Self-timer" = "セルフタイマー";
+"%d seconds" = "%d秒";
+"Flashlight" = "ライト";
+"Flip Camera" = "カメラを切り替え";
+"Take Photo" = "写真を撮る";
+"Start Recording" = "録画を開始";
+"Stop Recording" = "録画を停止";
+"Start Time Lapse" = "タイムラプスを開始";
+"Stop Time Lapse" = "タイムラプスを停止";
+
+/* Lenses */
+"Lens" = "レンズ";
+"No lens" = "レンズなし";
+"Grain and vintage optics, stacked on top of any film." = "粒子感とヴィンテージレンズを、どのフィルムにも重ねられます。";
+"All" = "すべて";
+"Add a caption..." = "キャプションを追加...";
+"Not available for Handwriting" = "手書きでは使えません";
+
+/* Library search and filter titles */
+"Film" = "フィルム";
+"Weird Film" = "ウィアードフィルム";
+"Search" = "検索";
+"Photos, filters..." = "写真、フィルム...";
+"No photos matching \"%@\"" = "「%@」に一致する写真はありません";
+
+/* Double exposure */
+"DOUBLE EXPOSURE" = "多重露光";
+"Double Exposure" = "多重露光";
+"Two shots blended on one print" = "2枚の写真を1枚のプリントに";
+"Layer two shots into one dreamy print." = "2枚を重ねて、夢のような1枚に。";
+"Take First Exposure" = "1枚目を撮影";
+"Take Second Exposure" = "2枚目を撮影";
+"Take the first shot" = "1枚目を撮りましょう";
+"Line up the second shot" = "2枚目の位置を合わせましょう";
+"Retake" = "撮り直す";
+"Discards the first shot" = "1枚目を破棄します";
+"1st" = "1枚目";
+"2nd" = "2枚目";
+"Blend balance" = "重ね具合";
+"Default blend" = "標準の重ね具合";
+"More of the first shot" = "1枚目を強く";
+"More of the second shot" = "2枚目を強く";
+
+/* 1.0.7: What's New, app icons */
+"What's New" = "新機能";
+"Poly %@" = "Poly %@";
+"Layer two shots on one print. A ghost of the first helps you line up the second, and a slider balances them." = "2枚の写真を1枚のプリントに重ねられます。1枚目がうっすら表示されるので2枚目の位置を合わせやすく、スライダーでバランスを調整できます。";
+"Made for iPhone Duo" = "iPhone Duoに対応";
+"Unfold for a big viewfinder with every control beside it, clear of the fold." = "開くと大きなファインダーになり、すべての操作ボタンが折り目を避けて横に並びます。";
+"App Icons" = "アプリアイコン";
+"Pick one of 7 film-stock colors in Settings → App Icon." = "「設定」→「アプリアイコン」で7色のフィルムカラーから選べます。";
+"PREMIUM" = "プレミアム";
+"App Icon" = "アプリアイコン";
+"Colorful icons are part of Poly Premium." = "カラフルなアイコンはPoly プレミアムの機能です。";
+"Couldn't change the icon" = "アイコンを変更できませんでした";
+"OK" = "OK";
+"7 film-stock colors for your Home Screen" = "ホーム画面に7色のフィルムカラー";
+"Give your Home Screen a splash of film color." = "ホーム画面にフィルムの色を。";
+
+/* Paywall */
+"Close" = "閉じる";
+
+/* Camera controls */
+"Flash" = "フラッシュ";
+"Auto" = "自動";
+
+/* Print animation */
+"%d prints" = "%d枚のプリント";
+
+/* Favorites */
+"Favorites" = "お気に入り";
+"Add to Favorites" = "お気に入りに追加";
+"Remove from Favorites" = "お気に入りから削除";
+
+/* Library kind filter */
+"Kind" = "種類";
+"Photos" = "写真";
+"Videos" = "ビデオ";
+"Time Lapses" = "タイムラプス";
+"Double Exposures" = "多重露光";
+
+/* Undo delete */
+"Print deleted" = "プリントを削除しました";
+"%d prints deleted" = "%d枚のプリントを削除しました";
+"Undo" = "取り消す";
+
+/* Import */
+"Import from Photos" = "写真から読み込む";
+"Import Photo" = "写真を読み込む";
+"Film & Frame" = "フィルムとフレーム";
+"Develop" = "現像する";
+"Preview" = "プレビュー";
+
+/* Accessibility */
+"Camera mode" = "カメラモード";
+"Locked" = "ロック中";
+"Free" = "無料";
+"New" = "新着";
+"New film stocks" = "新しいフィルム";
+"Zoom %@ times" = "%@倍ズーム";
+"Viewfinder" = "ファインダー";
+"Double-tap to focus in the center." = "ダブルタップで中央にピントを合わせます。";
+"Photo" = "写真";
+"Still developing" = "現像中";
+"Flip" = "裏返す";
+"Deselect" = "選択解除";
+"Develop faster" = "早く現像する";
+"Developed" = "現像済み";
+"Shake to develop faster" = "振ると早く現像されます";
+"New print" = "新しいプリント";
+"Printing" = "プリント中";
+"%@ free, then %@." = "%@無料、その後%@。";
+"Page %d of %d" = "%2$dページ中%1$dページ";
+
+/* What's New 1.0.9 */
+"4 new film stocks" = "4種類の新しいフィルム";
+"GLÖD night film with a red glow, faded FÖRN, TINN tintype and PRIKK newsprint dots." = "赤いにじみの夜用フィルムGLÖD、色あせたFÖRN、ティンタイプ風のTINN、新聞の網点のようなPRIKK。";
+"Give the photos you already have a film stock and a frame, and watch them develop." = "手持ちの写真にフィルムとフレームを付けて、現像される様子を楽しめます。";
+"A faster camera" = "もっと速いカメラ";
+"Tap to focus, pinch to zoom, flash, and the volume buttons take the shot." = "タップでピント合わせ、ピンチでズーム、フラッシュ、音量ボタンでシャッター。";
+"A tidier library" = "整理しやすいライブラリ";
+"Favorites, months, a filter for videos and time lapses, and Undo after deleting." = "お気に入り、月ごとの表示、ビデオとタイムラプスの絞り込み、削除の取り消し。";
+"Sharper shared prints" = "より鮮明な共有プリント";
+"Prints you save or share are three times the resolution." = "保存・共有するプリントの解像度が3倍になりました。";

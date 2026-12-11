@@ -1,0 +1,5 @@
+/* Permission prompts (localized Info.plist values) */
+"NSCameraUsageDescription" = "Polyはインスタントフィルムのように現像される写真、ビデオ、タイムラプスを撮るためにカメラを使います。";
+"NSMicrophoneUsageDescription" = "Polyはビデオプリントの音声を録音するためにマイクを使います。音声はいつでもオフにできます。";
+"NSLocationWhenInUseUsageDescription" = "Polyは写真ごとに撮影場所を保存するので、プリントを裏返すと地図で見られます。保存先はあなたのライブラリとiCloudだけです。";
+"NSPhotoLibraryAddUsageDescription" = "Polyは、保存を選んだときに完成したプリントを写真ライブラリに保存します。";

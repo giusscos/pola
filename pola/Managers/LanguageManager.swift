@@ -17,6 +17,9 @@ final class LanguageManager {
         ("es", "Español"),
         ("fr", "Français"),
         ("de", "Deutsch"),
+        ("ja", "日本語"),
+        ("ko", "한국어"),
+        ("pt-BR", "Português (Brasil)"),
     ]
 
     private init() {

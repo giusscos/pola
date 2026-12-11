@@ -1,0 +1,357 @@
+/* Settings */
+"Settings" = "설정";
+"Language" = "언어";
+"Premium" = "프리미엄";
+"Premium Active" = "프리미엄 사용 중";
+"All features unlocked" = "모든 기능 사용 가능";
+"Unlock Poly Premium" = "Poly 프리미엄 잠금 해제";
+"Camera" = "카메라";
+"Default Filter" = "기본 필름";
+"None" = "없음";
+"Video" = "비디오";
+"Record audio" = "오디오 녹음";
+"Save as a video print" = "비디오 인화로 저장";
+"All frames combined into one video" = "모든 프레임을 하나의 비디오로";
+"Time Lapse" = "타임랩스";
+"Library" = "보관함";
+"1 Column" = "1열";
+"2 Columns" = "2열";
+"3 Columns" = "3열";
+"Grid Columns" = "격자 열 수";
+"Prints" = "인화";
+"Caption Font" = "캡션 서체";
+"Font Weight" = "서체 굵기";
+"Caption prompt after photo" = "촬영 후 캡션 입력";
+"iCloud" = "iCloud";
+"Sync with iCloud" = "iCloud와 동기화";
+"Privacy" = "개인정보 보호";
+"Privacy Policy" = "개인정보 처리방침";
+"Terms of Use" = "이용 약관";
+"App" = "앱";
+"Feedback" = "피드백";
+"Show Onboarding" = "소개 화면 보기";
+
+/* Camera / ContentView */
+"Camera access required" = "카메라 접근 권한이 필요합니다";
+"Turn on camera access in Settings to start shooting." = "촬영을 시작하려면 설정에서 카메라 접근을 켜 주세요.";
+"Open Settings" = "설정 열기";
+"Add a note..." = "메모 추가...";
+"Skip" = "건너뛰기";
+"Done" = "완료";
+"FILM" = "필름";
+"VIDEO" = "비디오";
+"PHOTO" = "사진";
+"TIME LAPSE" = "타임랩스";
+"Interval" = "간격";
+"Duration" = "길이";
+"Output" = "출력";
+
+/* Library */
+"No Photos Yet" = "아직 사진이 없습니다";
+"Take your first photo to see it here" = "첫 사진을 찍으면 여기에 표시됩니다";
+"Share" = "공유";
+"Delete" = "삭제";
+"Cancel" = "취소";
+"Select" = "선택";
+"Filter" = "필터";
+"Sort" = "정렬";
+"Grid" = "격자";
+"Edit Caption & Notes" = "캡션 및 메모 편집";
+"Save to Photos" = "사진에 저장";
+"Delete this photo?" = "이 사진을 삭제할까요?";
+"1 item" = "1개 항목";
+"%d items" = "%d개 항목";
+"Delete 1 photo?" = "사진 1장을 삭제할까요?";
+"Delete %d photos?" = "사진 %d장을 삭제할까요?";
+
+/* EditPolaroidSheet */
+"Short note..." = "짧은 메모...";
+"Caption (front strip)" = "캡션 (앞면 여백)";
+"Back of the print" = "인화 뒷면";
+"Write something on the back..." = "뒷면에 무언가 적어 보세요...";
+"Show map on back" = "뒷면에 지도 표시";
+"Map" = "지도";
+"Disable to show your note instead of the map." = "끄면 지도 대신 메모가 표시됩니다.";
+"Edit Print" = "인화 편집";
+
+/* Onboarding */
+"Get Started" = "시작하기";
+"Continue" = "계속";
+"Poly." = "Poly.";
+"Authentic instant photos,\ndirect from your camera." = "진짜 즉석 사진을,\n내 카메라에서 바로.";
+"Camera\nAccess" = "카메라\n접근";
+
+/* Paywall */
+"Caption Style" = "캡션 스타일";
+"6 fonts × 4 weights" = "서체 6종 × 굵기 4종";
+"Clean Exports" = "로고 없는 내보내기";
+"Poly Premium" = "Poly 프리미엄";
+"Unlock the full experience" = "모든 기능을 누려 보세요";
+"BEST VALUE" = "가장 저렴";
+"One-time purchase" = "1회 구매";
+"Monthly" = "월간";
+"Yearly" = "연간";
+"Lifetime" = "평생 이용";
+"Unlock Premium" = "프리미엄 잠금 해제";
+"Restore Purchases" = "구매 복원";
+"Continue for Free" = "무료로 계속하기";
+"Subscriptions auto-renew unless cancelled. Manage in Settings." = "구독은 취소하지 않으면 자동으로 갱신됩니다. 설정에서 관리할 수 있습니다.";
+
+/* Language change dialog */
+"Apply Language?" = "언어를 변경할까요?";
+"Close and reopen the app to fully apply the language changes." = "언어 변경을 완전히 적용하려면 앱을 닫았다가 다시 여세요.";
+"Apply" = "적용";
+
+/* Dynamic format strings */
+"Interval: %d s between shots" = "간격: 촬영 사이 %d초";
+"Duration: %@" = "길이: %@";
+"%d separate photo prints" = "사진 인화 %d장";
+"Total frames: %d" = "전체 프레임: %d";
+"Between photos: %d s" = "사진 간격: %d초";
+"Total duration: %d s" = "전체 길이: %d초";
+
+/* Conversion & premium experience */
+"Show app logo on exports" = "내보낼 때 앱 로고 표시";
+"Manage Subscription" = "구독 관리";
+"Upgrade to Lifetime" = "평생 이용으로 업그레이드";
+"After upgrading to Lifetime, cancel your subscription in Manage Subscription so you aren't charged again." = "평생 이용으로 업그레이드한 후에는 다시 결제되지 않도록 구독 관리에서 구독을 취소하세요.";
+"Lifetime — yours forever" = "평생 이용 — 영원히 내 것";
+"%@ · renews %@" = "%@ · %@ 갱신";
+"%@ · ends %@" = "%@ · %@ 종료";
+"Waiting for approval. Premium unlocks as soon as the purchase is approved." = "승인을 기다리는 중입니다. 구매가 승인되면 바로 프리미엄이 열립니다.";
+"Free trial · ends %@, then %@" = "무료 체험 · %@ 종료, 이후 %@";
+"Free trial · ends %@" = "무료 체험 · %@ 종료";
+"Lifetime unlocked" = "평생 이용 잠금 해제됨";
+"Your subscription still renews. Cancel it so you aren't charged again." = "구독이 아직 갱신됩니다. 다시 결제되지 않도록 취소하세요.";
+"Date stamp" = "날짜 스탬프";
+"Previewing %@" = "%@ 미리보기 중";
+"Unlock" = "잠금 해제";
+"Remember where you shot it?" = "찍은 장소를 기억할까요?";
+"Double-tap a print to flip it and see a map of where it was taken." = "인화를 두 번 탭하여 뒤집으면 촬영한 장소의 지도를 볼 수 있습니다.";
+"Not Now" = "나중에";
+"Enable Location" = "위치 켜기";
+"Tap any stock to preview it in the viewfinder. SOLVA is on the house." = "필름을 탭하면 뷰파인더에서 미리 볼 수 있어요. SOLVA는 무료입니다.";
+"Pick a stock to give your prints an analog film look." = "필름을 골라 인화에 아날로그 감성을 더하세요.";
+"Frame" = "프레임";
+"Classic" = "클래식";
+"NEW" = "NEW";
+"FREE" = "무료";
+"Custom color" = "사용자 지정 색상";
+"Share as Story" = "스토리로 공유";
+"%d FILM STOCKS" = "필름 %d종";
+"Shoot on\nreal film looks" = "진짜 필름 감성으로\n찍어 보세요";
+"From warm golden tones to infrared and VHS horror. Pick a stock, press the shutter and watch your print develop." = "따뜻한 황금빛 톤부터 적외선, VHS 호러까지. 필름을 고르고 셔터를 누르면 인화가 현상되는 걸 볼 수 있어요.";
+"%d Film Stocks" = "필름 %d종";
+"Colored Frames" = "컬러 프레임";
+"Any border color, on any print" = "어떤 인화에든 원하는 테두리 색상";
+"Date Stamp" = "날짜 스탬프";
+"Retro date imprint on your shots" = "사진에 레트로 날짜 각인";
+"Print Sheets" = "인쇄용 시트";
+"A4 layouts ready to print at home" = "집에서 바로 인쇄하는 A4 레이아웃";
+"No logo on shares and saves" = "공유·저장 시 로고 없음";
+"Every film stock, every look." = "모든 필름, 모든 감성.";
+"Give every print its own color." = "인화마다 나만의 색을.";
+"Make every caption yours." = "캡션을 나답게.";
+"Stamp the date like a real film camera." = "진짜 필름 카메라처럼 날짜를 새기세요.";
+"Print your instant photos at home." = "즉석 사진을 집에서 인쇄하세요.";
+"Share your prints without the logo." = "로고 없이 인화를 공유하세요.";
+"You're on a roll" = "아주 잘하고 있어요";
+"Take your prints further with every film stock, frame and font." = "모든 필름, 프레임, 서체로 인화를 더 멋지게.";
+"Shoot with %@" = "%@로 촬영";
+"Unlock all %d film stocks and keep every look." = "필름 %d종을 모두 잠금 해제하고 모든 감성을 계속 사용하세요.";
+"This is your last photo on %1$@. Unlock all %2$d film stocks and keep every look." = "%1$@로 찍는 마지막 사진입니다. 필름 %2$d종을 모두 잠금 해제하고 모든 감성을 계속 사용하세요.";
+"Welcome to Premium" = "프리미엄에 오신 것을 환영해요";
+"Every film stock, frame and font is now yours. Thank you for supporting Poly." = "이제 모든 필름, 프레임, 서체를 쓸 수 있어요. Poly를 응원해 주셔서 감사합니다.";
+"Start Shooting" = "촬영 시작";
+
+/* Trial pricing, frame formats & widget */
+"Frame Formats" = "프레임 형식";
+"Square, Wide and Mini sizes" = "스퀘어, 와이드, 미니 크기";
+"Shoot square, wide or mini." = "스퀘어, 와이드, 미니로 찍어 보세요.";
+"Memories Widget" = "추억 위젯";
+"A print a day on your Home Screen" = "홈 화면에 하루 한 장의 인화";
+"Relive a print every day on your Home Screen." = "홈 화면에서 매일 한 장의 인화를 다시 만나세요.";
+"Memories widget" = "추억 위젯";
+"Touch and hold your Home Screen, tap Edit, then Add Widget and search for Poly." = "홈 화면을 길게 누르고 편집, 위젯 추가를 차례로 탭한 다음 Poly를 검색하세요.";
+"Format" = "형식";
+"Square" = "스퀘어";
+"Wide" = "와이드";
+"Mini" = "미니";
+"%d days" = "%d일";
+"%d months" = "%d개월";
+"%d years" = "%d년";
+"%@/year" = "%@/년";
+"%@/month" = "%@/월";
+"%@/week" = "%@/주";
+"%@ FREE" = "%@ 무료";
+"%@/mo · save %d%%" = "%@/월 · %d%% 절약";
+"Billed yearly" = "연간 결제";
+"Billed monthly" = "월간 결제";
+"Try %@ free" = "%@ 무료 체험";
+"One-time purchase. Yours forever." = "한 번 구매로 영원히 내 것.";
+"%@ free, then %@. Cancel anytime." = "%@ 무료, 이후 %@. 언제든지 취소할 수 있습니다.";
+"%@. Cancel anytime." = "%@. 언제든지 취소할 수 있습니다.";
+"We'll remind you 2 days before it ends." = "종료 2일 전에 알려 드릴게요.";
+"Your free trial ends in 2 days" = "무료 체험이 2일 후 종료됩니다";
+"After that, Poly Premium renews at %@. Cancel anytime in Settings > Apple Account > Subscriptions." = "이후 Poly 프리미엄은 %@에 갱신됩니다. 설정 > Apple 계정 > 구독에서 언제든지 취소할 수 있습니다.";
+
+/* Previously unlocalized UI, fonts & accessibility */
+"Mirror front camera" = "전면 카메라 좌우 반전";
+"When enabled, the selfie camera preview and captures appear like a mirror." = "켜면 셀피 카메라 미리보기와 사진이 거울처럼 보입니다.";
+"Print animation" = "인화 애니메이션";
+"Your prints sync automatically via iCloud. You can manage iCloud access in Settings > Apple Account > iCloud." = "인화는 iCloud로 자동 동기화됩니다. iCloud 접근은 설정 > Apple 계정 > iCloud에서 관리할 수 있습니다.";
+"Rate the App" = "앱 평가하기";
+"Filters" = "필름";
+"Original" = "원본";
+"Processing time lapse…" = "타임랩스 처리 중…";
+"Newest First" = "최신순";
+"Oldest First" = "오래된 순";
+"No Results" = "결과 없음";
+"No photos matching \"%@\"" = "\"%@\"와(과) 일치하는 사진이 없습니다";
+"Search captions…" = "캡션 검색…";
+"Loop" = "반복";
+"Play Once" = "한 번 재생";
+"Color" = "색상";
+"Film stocks, formats, widget & more" = "필름, 형식, 위젯 등";
+"Poly needs your camera to shoot photos, videos and time lapses that develop like instant film." = "Poly는 즉석 필름처럼 현상되는 사진, 비디오, 타임랩스를 찍기 위해 카메라가 필요합니다.";
+"Classic Film and Weird Film packs" = "클래식 필름 및 위어드 필름 팩";
+"1 day" = "1일";
+"1 month" = "1개월";
+"1 year" = "1년";
+"premium" = "프리미엄";
+"Handwriting" = "손글씨";
+"Default" = "기본";
+"Default Wide" = "기본 넓게";
+"Default Narrow" = "기본 좁게";
+"Serif" = "세리프";
+"Rounded" = "둥근";
+"Thin" = "얇게";
+"Normal" = "보통";
+"Semibold" = "약간 굵게";
+"Bold" = "굵게";
+"On" = "켬";
+"Off" = "끔";
+"Self-timer" = "셀프 타이머";
+"%d seconds" = "%d초";
+"Flashlight" = "손전등";
+"Flip Camera" = "카메라 전환";
+"Take Photo" = "사진 찍기";
+"Start Recording" = "녹화 시작";
+"Stop Recording" = "녹화 중지";
+"Start Time Lapse" = "타임랩스 시작";
+"Stop Time Lapse" = "타임랩스 중지";
+
+/* Lenses */
+"Lens" = "렌즈";
+"No lens" = "렌즈 없음";
+"Grain and vintage optics, stacked on top of any film." = "그레인과 빈티지 렌즈를 어떤 필름 위에든 겹쳐 보세요.";
+"All" = "전체";
+"Add a caption..." = "캡션 추가...";
+"Not available for Handwriting" = "손글씨에서는 사용할 수 없습니다";
+
+/* Library search and filter titles */
+"Film" = "필름";
+"Weird Film" = "위어드 필름";
+"Search" = "검색";
+"Photos, filters..." = "사진, 필름...";
+"No photos matching \"%@\"" = "\"%@\"와(과) 일치하는 사진이 없습니다";
+
+/* Double exposure */
+"DOUBLE EXPOSURE" = "이중 노출";
+"Double Exposure" = "이중 노출";
+"Two shots blended on one print" = "두 장을 한 장의 인화에";
+"Layer two shots into one dreamy print." = "두 장을 겹쳐 몽환적인 한 장으로.";
+"Take First Exposure" = "첫 번째 노출 촬영";
+"Take Second Exposure" = "두 번째 노출 촬영";
+"Take the first shot" = "첫 번째 사진을 찍으세요";
+"Line up the second shot" = "두 번째 사진의 위치를 맞추세요";
+"Retake" = "다시 찍기";
+"Discards the first shot" = "첫 번째 사진을 버립니다";
+"1st" = "1번째";
+"2nd" = "2번째";
+"Blend balance" = "혼합 비율";
+"Default blend" = "기본 혼합";
+"More of the first shot" = "첫 번째 사진 강조";
+"More of the second shot" = "두 번째 사진 강조";
+
+/* 1.0.7: What's New, app icons */
+"What's New" = "새로운 기능";
+"Poly %@" = "Poly %@";
+"Layer two shots on one print. A ghost of the first helps you line up the second, and a slider balances them." = "두 장의 사진을 한 장의 인화에 겹쳐 보세요. 첫 번째 사진이 흐릿하게 보여 두 번째 사진을 맞추기 쉽고, 슬라이더로 비율을 조절할 수 있습니다.";
+"Made for iPhone Duo" = "iPhone Duo에 최적화";
+"Unfold for a big viewfinder with every control beside it, clear of the fold." = "펼치면 큰 뷰파인더가 나타나고, 모든 조작 버튼이 접히는 부분을 피해 옆에 놓입니다.";
+"App Icons" = "앱 아이콘";
+"Pick one of 7 film-stock colors in Settings → App Icon." = "설정 → 앱 아이콘에서 필름 색상 7가지 중 하나를 고르세요.";
+"PREMIUM" = "프리미엄";
+"App Icon" = "앱 아이콘";
+"Colorful icons are part of Poly Premium." = "컬러 아이콘은 Poly 프리미엄 기능입니다.";
+"Couldn't change the icon" = "아이콘을 변경할 수 없습니다";
+"OK" = "확인";
+"7 film-stock colors for your Home Screen" = "홈 화면을 위한 필름 색상 7가지";
+"Give your Home Screen a splash of film color." = "홈 화면에 필름 색을 더하세요.";
+
+/* Paywall */
+"Close" = "닫기";
+
+/* Camera controls */
+"Flash" = "플래시";
+"Auto" = "자동";
+
+/* Print animation */
+"%d prints" = "인화 %d장";
+
+/* Favorites */
+"Favorites" = "즐겨찾기";
+"Add to Favorites" = "즐겨찾기에 추가";
+"Remove from Favorites" = "즐겨찾기에서 제거";
+
+/* Library kind filter */
+"Kind" = "종류";
+"Photos" = "사진";
+"Videos" = "비디오";
+"Time Lapses" = "타임랩스";
+"Double Exposures" = "이중 노출";
+
+/* Undo delete */
+"Print deleted" = "인화가 삭제되었습니다";
+"%d prints deleted" = "인화 %d장이 삭제되었습니다";
+"Undo" = "실행 취소";
+
+/* Import */
+"Import from Photos" = "사진에서 가져오기";
+"Import Photo" = "사진 가져오기";
+"Film & Frame" = "필름 및 프레임";
+"Develop" = "현상하기";
+"Preview" = "미리보기";
+
+/* Accessibility */
+"Camera mode" = "카메라 모드";
+"Locked" = "잠김";
+"Free" = "무료";
+"New" = "새로운";
+"New film stocks" = "새로운 필름";
+"Zoom %@ times" = "%@배 확대";
+"Viewfinder" = "뷰파인더";
+"Double-tap to focus in the center." = "두 번 탭하면 가운데에 초점을 맞춥니다.";
+"Photo" = "사진";
+"Still developing" = "현상 중";
+"Flip" = "뒤집기";
+"Deselect" = "선택 해제";
+"Develop faster" = "더 빨리 현상하기";
+"Developed" = "현상 완료";
+"Shake to develop faster" = "흔들면 더 빨리 현상돼요";
+"New print" = "새 인화";
+"Printing" = "인화 중";
+"%@ free, then %@." = "%@ 무료, 이후 %@.";
+"Page %d of %d" = "%2$d페이지 중 %1$d페이지";
+
+/* What's New 1.0.9 */
+"4 new film stocks" = "새로운 필름 4종";
+"GLÖD night film with a red glow, faded FÖRN, TINN tintype and PRIKK newsprint dots." = "붉은 빛번짐의 야간 필름 GLÖD, 바랜 색감의 FÖRN, 틴타입 TINN, 신문 망점 PRIKK.";
+"Give the photos you already have a film stock and a frame, and watch them develop." = "가지고 있는 사진에 필름과 프레임을 입히고 현상되는 모습을 지켜보세요.";
+"A faster camera" = "더 빨라진 카메라";
+"Tap to focus, pinch to zoom, flash, and the volume buttons take the shot." = "탭하여 초점, 핀치로 확대, 플래시, 볼륨 버튼으로 촬영.";
+"A tidier library" = "더 깔끔해진 보관함";
+"Favorites, months, a filter for videos and time lapses, and Undo after deleting." = "즐겨찾기, 월별 보기, 비디오·타임랩스 필터, 삭제 후 실행 취소.";
+"Sharper shared prints" = "더 선명해진 공유 인화";
+"Prints you save or share are three times the resolution." = "저장하거나 공유하는 인화의 해상도가 3배로 높아졌습니다.";

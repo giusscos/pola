@@ -5,8 +5,8 @@ import UIKit
 /// shoot on a few different days, and at most once per app version. iOS shows the prompt at most
 /// three times a year, so asking someone who has only just started would waste one.
 enum ReviewPrompter {
-    private static let minimumPhotos = 10
-    private static let minimumCaptureDays = 3
+    private static let minimumPhotos = 5
+    private static let minimumCaptureDays = 2
     private static let lastVersionKey = "reviewRequestedForVersion"
     private static let captureDaysKey = "reviewCaptureDays"
     private static let lastCaptureDayKey = "reviewLastCaptureDay"

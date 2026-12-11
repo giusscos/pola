@@ -1,0 +1,5 @@
+/* Permission prompts (localized Info.plist values) */
+"NSCameraUsageDescription" = "O Poly usa a câmera para tirar fotos, vídeos e time-lapses que revelam como filme instantâneo.";
+"NSMicrophoneUsageDescription" = "O Poly usa o microfone para gravar o som das suas fotos em vídeo. Você pode desativar o áudio quando quiser.";
+"NSLocationWhenInUseUsageDescription" = "O Poly salva onde cada foto foi tirada para você virar a foto e vê-la num mapa. Isso fica só na sua biblioteca e no seu iCloud.";
+"NSPhotoLibraryAddUsageDescription" = "O Poly salva suas fotos prontas na fototeca quando você escolhe salvá-las.";
