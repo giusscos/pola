@@ -6,7 +6,6 @@
 "All features unlocked" = "All features unlocked";
 "Unlock Poly Premium" = "Unlock Poly Premium";
 "Camera" = "Camera";
-"Default Filter" = "Default Filter";
 "None" = "None";
 "Video" = "Video";
 "Record audio" = "Record audio";
@@ -21,14 +20,10 @@
 "Prints" = "Prints";
 "Caption Font" = "Caption Font";
 "Font Weight" = "Font Weight";
-"Caption prompt after photo" = "Caption prompt after photo";
 "iCloud" = "iCloud";
-"Sync with iCloud" = "Sync with iCloud";
-"Privacy" = "Privacy";
 "Privacy Policy" = "Privacy Policy";
 "Terms of Use" = "Terms of Use";
 "App" = "App";
-"Feedback" = "Feedback";
 "Show Onboarding" = "Show Onboarding";
 
 /* Camera / ContentView */
@@ -42,8 +37,6 @@
 "VIDEO" = "VIDEO";
 "PHOTO" = "PHOTO";
 "TIME LAPSE" = "TIME LAPSE";
-"Interval" = "Interval";
-"Duration" = "Duration";
 "Output" = "Output";
 
 /* Library */
@@ -77,13 +70,12 @@
 /* Onboarding */
 "Get Started" = "Get Started";
 "Continue" = "Continue";
-"Poly." = "Poly.";
 "Authentic instant photos,\ndirect from your camera." = "Authentic instant photos,\ndirect from your camera.";
 "Camera\nAccess" = "Camera\nAccess";
 
 /* Paywall */
 "Caption Style" = "Caption Style";
-"6 fonts × 4 weights" = "6 fonts × 4 weights";
+"6 fonts, for all prints or just one" = "6 fonts, for all prints or just one";
 "Clean Exports" = "Clean Exports";
 "Poly Premium" = "Poly Premium";
 "Unlock the full experience" = "Unlock the full experience";
@@ -103,15 +95,10 @@
 "Apply" = "Apply";
 
 /* Dynamic format strings */
-"Interval: %d s between shots" = "Interval: %d s between shots";
-"Duration: %@" = "Duration: %@";
 "%d separate photo prints" = "%d separate photo prints";
 "Total frames: %d" = "Total frames: %d";
-"Between photos: %d s" = "Between photos: %d s";
-"Total duration: %d s" = "Total duration: %d s";
 
 /* Conversion & premium experience */
-"Show app logo on exports" = "Show app logo on exports";
 "Manage Subscription" = "Manage Subscription";
 "Upgrade to Lifetime" = "Upgrade to Lifetime";
 "After upgrading to Lifetime, cancel your subscription in Manage Subscription so you aren't charged again." = "After upgrading to Lifetime, cancel your subscription in Manage Subscription so you aren't charged again.";
@@ -139,7 +126,6 @@
 "Custom color" = "Custom color";
 "Share as Story" = "Share as Story";
 "%d FILM STOCKS" = "%d FILM STOCKS";
-"Shoot on\nreal film looks" = "Shoot on\nreal film looks";
 "From warm golden tones to infrared and VHS horror. Pick a stock, press the shutter and watch your print develop." = "From warm golden tones to infrared and VHS horror. Pick a stock, press the shutter and watch your print develop.";
 "%d Film Stocks" = "%d Film Stocks";
 "Colored Frames" = "Colored Frames";
@@ -197,10 +183,8 @@
 
 /* Previously unlocalized UI, fonts & accessibility */
 "Mirror front camera" = "Mirror front camera";
-"When enabled, the selfie camera preview and captures appear like a mirror." = "When enabled, the selfie camera preview and captures appear like a mirror.";
 "Print animation" = "Print animation";
 "Your prints sync automatically via iCloud. You can manage iCloud access in Settings > Apple Account > iCloud." = "Your prints sync automatically via iCloud. You can manage iCloud access in Settings > Apple Account > iCloud.";
-"Rate the App" = "Rate the App";
 "Filters" = "Filters";
 "Original" = "Original";
 "Processing time lapse…" = "Processing time lapse…";
@@ -208,13 +192,12 @@
 "Oldest First" = "Oldest First";
 "No Results" = "No Results";
 "No photos matching \"%@\"" = "No photos matching \"%@\"";
-"Search captions…" = "Search captions…";
 "Loop" = "Loop";
 "Play Once" = "Play Once";
 "Color" = "Color";
 "Film stocks, formats, widget & more" = "Film stocks, formats, widget & more";
 "Poly needs your camera to shoot photos, videos and time lapses that develop like instant film." = "Poly needs your camera to shoot photos, videos and time lapses that develop like instant film.";
-"Classic Film and Weird Film packs" = "Classic Film and Weird Film packs";
+"Classic, Instant and Weird Film packs" = "Classic, Instant and Weird Film packs";
 "1 day" = "1 day";
 "1 month" = "1 month";
 "1 year" = "1 year";
@@ -244,6 +227,9 @@
 /* Lenses */
 "Lens" = "Lens";
 "No lens" = "No lens";
+"%d Lenses" = "%d Lenses";
+"Grain, soft corners and light leaks" = "Grain, soft corners and light leaks";
+"White" = "White";
 "Grain and vintage optics, stacked on top of any film." = "Grain and vintage optics, stacked on top of any film.";
 "All" = "All";
 "Add a caption..." = "Add a caption...";
@@ -345,13 +331,63 @@
 "%@ free, then %@." = "%@ free, then %@.";
 "Page %d of %d" = "Page %d of %d";
 
-/* What's New 1.0.9 */
-"4 new film stocks" = "4 new film stocks";
-"GLÖD night film with a red glow, faded FÖRN, TINN tintype and PRIKK newsprint dots." = "GLÖD night film with a red glow, faded FÖRN, TINN tintype and PRIKK newsprint dots.";
-"Give the photos you already have a film stock and a frame, and watch them develop." = "Give the photos you already have a film stock and a frame, and watch them develop.";
-"A faster camera" = "A faster camera";
-"Tap to focus, pinch to zoom, flash, and the volume buttons take the shot." = "Tap to focus, pinch to zoom, flash, and the volume buttons take the shot.";
-"A tidier library" = "A tidier library";
-"Favorites, months, a filter for videos and time lapses, and Undo after deleting." = "Favorites, months, a filter for videos and time lapses, and Undo after deleting.";
-"Sharper shared prints" = "Sharper shared prints";
-"Prints you save or share are three times the resolution." = "Prints you save or share are three times the resolution.";
+/* Selection */
+"Select All" = "Select All";
+"Deselect All" = "Deselect All";
+"1 selected" = "1 selected";
+"%d selected" = "%d selected";
+
+/* Library filters, caption style and photo view */
+"Search captions, films, dates" = "Search captions, films, dates";
+"Caption Size" = "Caption Size";
+"Use Library Style" = "Use Library Style";
+"Font and size change this print only." = "Font and size change this print only.";
+"Play" = "Play";
+"Pause" = "Pause";
+"Caption" = "Caption";
+
+/* Settings, What's New 1.0.12 and App Store reviews */
+"Default film" = "Default film";
+"Loaded when you open the app" = "Loaded when you open the app";
+"Use as Default" = "Use as Default";
+"Selfies look the way you see yourself in a mirror" = "Selfies look the way you see yourself in a mirror";
+"Sound in videos" = "Sound in videos";
+"Watch each photo slide out of the camera" = "Watch each photo slide out of the camera";
+"Ask for a caption" = "Ask for a caption";
+"Right after each photo" = "Right after each photo";
+"Printed in the corner of the photo" = "Printed in the corner of the photo";
+"Poly logo" = "Poly logo";
+"Remove the Poly logo" = "Remove the Poly logo";
+"On prints you save or share" = "On prints you save or share";
+"You can also pinch in the library" = "You can also pinch in the library";
+"Your prints on the Home Screen" = "Your prints on the Home Screen";
+"Your prints are only on this device. Sign in to iCloud in the Settings app to sync them." = "Your prints are only on this device. Sign in to iCloud in the Settings app to sync them.";
+"Write a Review" = "Write a Review";
+"Send Feedback" = "Send Feedback";
+"Help & About" = "Help & About";
+"Take a photo every" = "Take a photo every";
+"Stop after" = "Stop after";
+"Font" = "Font";
+"A day to remember" = "A day to remember";
+"Handwriting comes in one weight." = "Handwriting comes in one weight.";
+"To change a single print, open it in the library and tap Edit." = "To change a single print, open it in the library and tap Edit.";
+"See the film before you shoot" = "See the film before you shoot";
+"The viewfinder shows your film, lens and frame live." = "The viewfinder shows your film, lens and frame live.";
+"Everything by the shutter" = "Everything by the shutter";
+"Lens, frame and film sit in one row, and you can drag the zoom control." = "Lens, frame and film sit in one row, and you can drag the zoom control.";
+"A faster library" = "A faster library";
+"Search and filter your prints, and drag with two fingers to select many at once." = "Search and filter your prints, and drag with two fingers to select many at once.";
+"A new photo view" = "A new photo view";
+"Browse your prints from the strip below, and tap one to hide everything else." = "Browse your prints from the strip below, and tap one to hide everything else.";
+"A style for each caption" = "A style for each caption";
+"Pick the font, weight and size for a single print." = "Pick the font, weight and size for a single print.";
+"What people say" = "What people say";
+"Reviews from the App Store. What do you think of Poly?" = "Reviews from the App Store. What do you think of Poly?";
+"5 out of 5 stars" = "5 out of 5 stars";
+"Translated" = "Translated";
+"review.steelad6.title" = "Great replacement";
+"review.steelad6.text" = "Usually shoot film but when I don’t have my camera with my I love using this app! Simple but with everything I need 🎞️";
+"review.Hadn31.title" = "Amazing app";
+"review.Hadn31.text" = "Stupendous! I like it so much, especially because it literally works like an instax (even the time it takes to develop the photo) + the added captions! U did a great job ✨🤌🏻";
+"review.Nene.cs.title" = "BEAUTIFUL";
+"review.Nene.cs.text" = "top graphics and features";

@@ -18,6 +18,20 @@ struct PolaroidPrintAnimationView: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: PolaroidPrintAnimationVC, context: Context) {}
 }
 
+private extension UIButton.Configuration {
+    /// Solid, because it sits over the dimmed mode picker and plain text would mix with its label.
+    static var printDone: UIButton.Configuration {
+        var config = filled()
+        config.attributedTitle = AttributedString(NSLocalizedString("Done", comment: ""),
+                                                  attributes: AttributeContainer([.font: UIFont.boldSystemFont(ofSize: 17)]))
+        config.cornerStyle = .capsule
+        config.baseBackgroundColor = .white
+        config.baseForegroundColor = .black
+        config.contentInsets = NSDirectionalEdgeInsets(top: 11, leading: 30, bottom: 11, trailing: 30)
+        return config
+    }
+}
+
 // MARK: - UIKit view controller
 
 final class PolaroidPrintAnimationVC: UIViewController {
@@ -188,7 +202,7 @@ final class PolaroidPrintAnimationVC: UIViewController {
             stack.trailingAnchor.constraint(equalTo: blur.contentView.trailingAnchor, constant: -14),
             stack.topAnchor.constraint(equalTo: blur.contentView.topAnchor, constant: 9),
             stack.bottomAnchor.constraint(equalTo: blur.contentView.bottomAnchor, constant: -9),
-            blur.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            blur.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
         ])
     }
 
@@ -240,12 +254,12 @@ final class PolaroidPrintAnimationVC: UIViewController {
             cardBottomConstraint = bottom
 
             // Full width minus margins on phones, capped on wide windows like an unfolded iPhone Duo.
-            let fillWidth = captionCard.widthAnchor.constraint(equalTo: view.widthAnchor, constant: -40)
+            let fillWidth = captionCard.widthAnchor.constraint(equalTo: view.safeAreaLayoutGuide.widthAnchor, constant: -40)
             fillWidth.priority = .defaultHigh
 
             NSLayoutConstraint.activate([
-                captionCard.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-                captionCard.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 20),
+                captionCard.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
+                captionCard.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 20),
                 captionCard.widthAnchor.constraint(lessThanOrEqualToConstant: 520),
                 fillWidth,
                 bottom,
@@ -260,14 +274,12 @@ final class PolaroidPrintAnimationVC: UIViewController {
             ])
         } else {
             // Standalone "Done" button — no card
-            doneBtn.setTitle(NSLocalizedString("Done", comment: ""), for: .normal)
-            doneBtn.setTitleColor(.white, for: .normal)
-            doneBtn.titleLabel?.font = .boldSystemFont(ofSize: 17)
+            doneBtn.configuration = .printDone
             doneBtn.alpha = 0
             view.addSubview(doneBtn)
 
             NSLayoutConstraint.activate([
-                doneBtn.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+                doneBtn.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
                 doneBtn.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -24),
                 shakeHint.bottomAnchor.constraint(equalTo: doneBtn.topAnchor, constant: -20),
             ])
@@ -279,15 +291,16 @@ final class PolaroidPrintAnimationVC: UIViewController {
     private func prepareGeometry() {
         let safeTop  = view.safeAreaInsets.top
         let diBottom = max(10, safeTop - 20)
-        let w = view.bounds.width
+        // The folded iPhone Duo keeps a status column on the right: centre on the camera, not the screen.
+        let midX = view.safeAreaLayoutGuide.layoutFrame.midX
         let h = view.bounds.height
 
         // Start: bottom edge of polaroid at the DI slot (rest is hidden above screen)
-        polaroidView.center = CGPoint(x: w / 2, y: diBottom - polaroidHeight / 2)
+        polaroidView.center = CGPoint(x: midX, y: diBottom - polaroidHeight / 2)
         polaroidView.transform = .identity
 
-        printEndCenter = CGPoint(x: w / 2, y: safeTop + polaroidHeight / 2 + 15)
-        screenCenter   = CGPoint(x: w / 2, y: h / 2 - 60)
+        printEndCenter = CGPoint(x: midX, y: safeTop + polaroidHeight / 2 + 15)
+        screenCenter   = CGPoint(x: midX, y: h / 2 - 60)
     }
 
     // MARK: Animation sequence
@@ -630,8 +643,7 @@ final class MultiPolaroidPrintAnimationVC: UIViewController {
         }
 
         // Done button
-        doneBtn.setTitle(NSLocalizedString("Done", comment: ""), for: .normal)
-        doneBtn.titleLabel?.font = .boldSystemFont(ofSize: 17)
+        doneBtn.configuration = .printDone
         doneBtn.alpha = 0
         doneBtn.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(doneBtn)
@@ -643,7 +655,7 @@ final class MultiPolaroidPrintAnimationVC: UIViewController {
         }
 
         NSLayoutConstraint.activate([
-            doneBtn.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            doneBtn.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
             doneBtn.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -24),
         ])
     }
@@ -703,7 +715,7 @@ final class MultiPolaroidPrintAnimationVC: UIViewController {
             lbl.trailingAnchor.constraint(equalTo: blur.contentView.trailingAnchor, constant: -14),
             lbl.topAnchor.constraint(equalTo: blur.contentView.topAnchor, constant: 8),
             lbl.bottomAnchor.constraint(equalTo: blur.contentView.bottomAnchor, constant: -8),
-            blur.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            blur.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
             blur.bottomAnchor.constraint(equalTo: doneBtn.topAnchor, constant: -16),
         ])
     }
@@ -711,13 +723,13 @@ final class MultiPolaroidPrintAnimationVC: UIViewController {
     // MARK: Animation
 
     private func startPrinting() {
-        let w        = view.bounds.width
+        let midX     = view.safeAreaLayoutGuide.layoutFrame.midX
         let h        = view.bounds.height
         let safeTop  = view.safeAreaInsets.top
         let diY      = max(10, safeTop - 20)
         let startY   = diY - polaroidHeight / 2
-        let printEnd = CGPoint(x: w / 2, y: safeTop + polaroidHeight / 2 + 10)
-        let stackCenter = CGPoint(x: w / 2, y: h / 2 - 50)
+        let printEnd = CGPoint(x: midX, y: safeTop + polaroidHeight / 2 + 10)
+        let stackCenter = CGPoint(x: midX, y: h / 2 - 50)
 
         UIAccessibility.post(notification: .announcement, argument: NSLocalizedString("Printing", comment: ""))
         // Reduce Motion: the stack fades in where it ends up instead of printing card by card.
@@ -739,7 +751,7 @@ final class MultiPolaroidPrintAnimationVC: UIViewController {
         }
 
         for card in cardViews {
-            card.center    = CGPoint(x: w / 2, y: startY)
+            card.center    = CGPoint(x: midX, y: startY)
             card.transform = .identity
             card.alpha     = 1
         }

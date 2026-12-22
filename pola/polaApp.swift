@@ -12,10 +12,12 @@ import SwiftUI
 struct polaApp: App {
     @State private var languageManager: LanguageManager
     @State private var store = PhotoStore()
+    @State private var library: PrintLibrary
     @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding = false
     @AppStorage(WhatsNew.seenKey) private var lastSeenWhatsNew = ""
     // Decided once at launch, so finishing onboarding never pops the sheet right after it.
     @State private var showWhatsNew: Bool
+    @State private var showReviews = false
 
     let container: ModelContainer
 
@@ -36,6 +38,7 @@ struct polaApp: App {
             // Fall back to local-only storage if CloudKit is unavailable
             container = try! ModelContainer(for: PolaroidEntry.self)
         }
+        _library = State(wrappedValue: PrintLibrary(context: container.mainContext))
         #if DEBUG
         FilmStockSnapshots.runIfRequested()
         #endif
@@ -50,6 +53,7 @@ struct polaApp: App {
                 .environment(PremiumManager.shared)
                 .environment(languageManager)
                 .environment(store)
+                .environment(library)
                 .id(languageManager.languageRefreshID)
                 .fullScreenCover(isPresented: Binding(
                     get: { !hasSeenOnboarding },
@@ -60,8 +64,15 @@ struct polaApp: App {
                         .environment(languageManager)
                 }
                 // Only for people updating: a fresh install goes through onboarding instead.
-                .sheet(isPresented: $showWhatsNew, onDismiss: { lastSeenWhatsNew = WhatsNew.version }) {
+                .sheet(isPresented: $showWhatsNew, onDismiss: {
+                    lastSeenWhatsNew = WhatsNew.version
+                    showReviews = ReviewPrompter.shouldAskForReview
+                }) {
                     WhatsNewView { showWhatsNew = false }
+                }
+                .sheet(isPresented: $showReviews) {
+                    ReviewsView { showReviews = false }
+                        .environment(languageManager)
                 }
                 .onChange(of: hasSeenOnboarding) { _, seen in
                     if seen { lastSeenWhatsNew = WhatsNew.version }

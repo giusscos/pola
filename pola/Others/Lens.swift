@@ -89,14 +89,15 @@ nonisolated enum Lens: String, CaseIterable, Identifiable {
 
     /// Grain and leaks sit on the developed print, so they go on after the film's colour grade.
     /// `orientation` is how the pixels will be displayed, so the leak lands where the viewfinder shows it.
-    func applyFinish(to input: CIImage, orientation: CGImagePropertyOrientation) -> CIImage {
+    func applyFinish(to input: CIImage, orientation: CGImagePropertyOrientation,
+                     rendering: FilmRendering = FilmRendering()) -> CIImage {
         let recipe = recipe
         var result = input
         if recipe.lightLeak {
             result = addLightLeak(result, orientation: orientation)
         }
         if recipe.grain > 0 {
-            result = addGrain(result, strength: recipe.grain, size: recipe.grainSize)
+            result = addGrain(result, strength: recipe.grain, size: recipe.grainSize, shift: rendering.grainShift)
         }
         return result
     }
@@ -140,7 +141,7 @@ nonisolated enum Lens: String, CaseIterable, Identifiable {
         return blur.outputImage?.cropped(to: extent) ?? input
     }
 
-    private func addGrain(_ input: CIImage, strength: CGFloat, size: CGFloat) -> CIImage {
+    private func addGrain(_ input: CIImage, strength: CGFloat, size: CGFloat, shift: CGPoint) -> CIImage {
         let extent = input.extent
         // One noise sample per pixel averages away when a 12 MP photo is shown on screen,
         // so grains are sized relative to the image and look the same at every resolution.
@@ -149,6 +150,7 @@ nonisolated enum Lens: String, CaseIterable, Identifiable {
               let matrix = CIFilter(name: "CIColorMatrix"),
               let overlay = CIFilter(name: "CIOverlayBlendMode") else { return input }
         let scaled = noise
+            .transformed(by: CGAffineTransform(translationX: shift.x, y: shift.y))
             .transformed(by: CGAffineTransform(scaleX: grainPixels, y: grainPixels))
             .transformed(by: CGAffineTransform(translationX: extent.minX, y: extent.minY))
             .cropped(to: extent)
@@ -206,13 +208,14 @@ nonisolated enum FilmPipeline {
 
     /// The same chain on a Core Image graph. `orientation` is how the pixels will be displayed.
     static func apply(to input: CIImage, film: FilmFilterEffect?, lens: Lens?,
-                      orientation: CGImagePropertyOrientation) -> CIImage {
+                      orientation: CGImagePropertyOrientation,
+                      rendering: FilmRendering = FilmRendering()) -> CIImage {
         var result = lens?.applyOptics(to: input) ?? input
         if let film {
-            result = film.apply(to: result)
+            result = film.apply(to: result, rendering: rendering)
         }
         if let lens {
-            result = lens.applyFinish(to: result, orientation: orientation)
+            result = lens.applyFinish(to: result, orientation: orientation, rendering: rendering)
         }
         // Cropping to the input's extent keeps blur-based effects from growing the photo.
         return result.cropped(to: input.extent)
@@ -221,8 +224,8 @@ nonisolated enum FilmPipeline {
 
 // MARK: - Viewfinder hint
 
-/// The live preview can't run Core Image, so this approximates the lens with moving grain,
-/// darker corners and the light leak.
+/// Stands in for the lens where the viewfinder isn't developed live (Video mode, or a phone that
+/// can't keep up; see `FilmViewfinder`): moving grain, darker corners and the light leak.
 struct LensViewfinderHint: View {
     let lens: Lens
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

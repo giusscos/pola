@@ -6,7 +6,6 @@
 "All features unlocked" = "모든 기능 사용 가능";
 "Unlock Poly Premium" = "Poly 프리미엄 잠금 해제";
 "Camera" = "카메라";
-"Default Filter" = "기본 필름";
 "None" = "없음";
 "Video" = "비디오";
 "Record audio" = "오디오 녹음";
@@ -21,14 +20,10 @@
 "Prints" = "인화";
 "Caption Font" = "캡션 서체";
 "Font Weight" = "서체 굵기";
-"Caption prompt after photo" = "촬영 후 캡션 입력";
 "iCloud" = "iCloud";
-"Sync with iCloud" = "iCloud와 동기화";
-"Privacy" = "개인정보 보호";
 "Privacy Policy" = "개인정보 처리방침";
 "Terms of Use" = "이용 약관";
 "App" = "앱";
-"Feedback" = "피드백";
 "Show Onboarding" = "소개 화면 보기";
 
 /* Camera / ContentView */
@@ -42,8 +37,6 @@
 "VIDEO" = "비디오";
 "PHOTO" = "사진";
 "TIME LAPSE" = "타임랩스";
-"Interval" = "간격";
-"Duration" = "길이";
 "Output" = "출력";
 
 /* Library */
@@ -77,13 +70,12 @@
 /* Onboarding */
 "Get Started" = "시작하기";
 "Continue" = "계속";
-"Poly." = "Poly.";
 "Authentic instant photos,\ndirect from your camera." = "진짜 즉석 사진을,\n내 카메라에서 바로.";
 "Camera\nAccess" = "카메라\n접근";
 
 /* Paywall */
 "Caption Style" = "캡션 스타일";
-"6 fonts × 4 weights" = "서체 6종 × 굵기 4종";
+"6 fonts, for all prints or just one" = "서체 6종, 전체 또는 한 장에만";
 "Clean Exports" = "로고 없는 내보내기";
 "Poly Premium" = "Poly 프리미엄";
 "Unlock the full experience" = "모든 기능을 누려 보세요";
@@ -103,15 +95,10 @@
 "Apply" = "적용";
 
 /* Dynamic format strings */
-"Interval: %d s between shots" = "간격: 촬영 사이 %d초";
-"Duration: %@" = "길이: %@";
 "%d separate photo prints" = "사진 인화 %d장";
 "Total frames: %d" = "전체 프레임: %d";
-"Between photos: %d s" = "사진 간격: %d초";
-"Total duration: %d s" = "전체 길이: %d초";
 
 /* Conversion & premium experience */
-"Show app logo on exports" = "내보낼 때 앱 로고 표시";
 "Manage Subscription" = "구독 관리";
 "Upgrade to Lifetime" = "평생 이용으로 업그레이드";
 "After upgrading to Lifetime, cancel your subscription in Manage Subscription so you aren't charged again." = "평생 이용으로 업그레이드한 후에는 다시 결제되지 않도록 구독 관리에서 구독을 취소하세요.";
@@ -139,7 +126,6 @@
 "Custom color" = "사용자 지정 색상";
 "Share as Story" = "스토리로 공유";
 "%d FILM STOCKS" = "필름 %d종";
-"Shoot on\nreal film looks" = "진짜 필름 감성으로\n찍어 보세요";
 "From warm golden tones to infrared and VHS horror. Pick a stock, press the shutter and watch your print develop." = "따뜻한 황금빛 톤부터 적외선, VHS 호러까지. 필름을 고르고 셔터를 누르면 인화가 현상되는 걸 볼 수 있어요.";
 "%d Film Stocks" = "필름 %d종";
 "Colored Frames" = "컬러 프레임";
@@ -197,10 +183,8 @@
 
 /* Previously unlocalized UI, fonts & accessibility */
 "Mirror front camera" = "전면 카메라 좌우 반전";
-"When enabled, the selfie camera preview and captures appear like a mirror." = "켜면 셀피 카메라 미리보기와 사진이 거울처럼 보입니다.";
 "Print animation" = "인화 애니메이션";
 "Your prints sync automatically via iCloud. You can manage iCloud access in Settings > Apple Account > iCloud." = "인화는 iCloud로 자동 동기화됩니다. iCloud 접근은 설정 > Apple 계정 > iCloud에서 관리할 수 있습니다.";
-"Rate the App" = "앱 평가하기";
 "Filters" = "필름";
 "Original" = "원본";
 "Processing time lapse…" = "타임랩스 처리 중…";
@@ -208,13 +192,12 @@
 "Oldest First" = "오래된 순";
 "No Results" = "결과 없음";
 "No photos matching \"%@\"" = "\"%@\"와(과) 일치하는 사진이 없습니다";
-"Search captions…" = "캡션 검색…";
 "Loop" = "반복";
 "Play Once" = "한 번 재생";
 "Color" = "색상";
 "Film stocks, formats, widget & more" = "필름, 형식, 위젯 등";
 "Poly needs your camera to shoot photos, videos and time lapses that develop like instant film." = "Poly는 즉석 필름처럼 현상되는 사진, 비디오, 타임랩스를 찍기 위해 카메라가 필요합니다.";
-"Classic Film and Weird Film packs" = "클래식 필름 및 위어드 필름 팩";
+"Classic, Instant and Weird Film packs" = "클래식, 인스턴트, 위어드 필름 팩";
 "1 day" = "1일";
 "1 month" = "1개월";
 "1 year" = "1년";
@@ -244,6 +227,9 @@
 /* Lenses */
 "Lens" = "렌즈";
 "No lens" = "렌즈 없음";
+"%d Lenses" = "렌즈 %d종";
+"Grain, soft corners and light leaks" = "그레인, 부드러운 모서리, 빛샘";
+"White" = "화이트";
 "Grain and vintage optics, stacked on top of any film." = "그레인과 빈티지 렌즈를 어떤 필름 위에든 겹쳐 보세요.";
 "All" = "전체";
 "Add a caption..." = "캡션 추가...";
@@ -345,13 +331,63 @@
 "%@ free, then %@." = "%@ 무료, 이후 %@.";
 "Page %d of %d" = "%2$d페이지 중 %1$d페이지";
 
-/* What's New 1.0.9 */
-"4 new film stocks" = "새로운 필름 4종";
-"GLÖD night film with a red glow, faded FÖRN, TINN tintype and PRIKK newsprint dots." = "붉은 빛번짐의 야간 필름 GLÖD, 바랜 색감의 FÖRN, 틴타입 TINN, 신문 망점 PRIKK.";
-"Give the photos you already have a film stock and a frame, and watch them develop." = "가지고 있는 사진에 필름과 프레임을 입히고 현상되는 모습을 지켜보세요.";
-"A faster camera" = "더 빨라진 카메라";
-"Tap to focus, pinch to zoom, flash, and the volume buttons take the shot." = "탭하여 초점, 핀치로 확대, 플래시, 볼륨 버튼으로 촬영.";
-"A tidier library" = "더 깔끔해진 보관함";
-"Favorites, months, a filter for videos and time lapses, and Undo after deleting." = "즐겨찾기, 월별 보기, 비디오·타임랩스 필터, 삭제 후 실행 취소.";
-"Sharper shared prints" = "더 선명해진 공유 인화";
-"Prints you save or share are three times the resolution." = "저장하거나 공유하는 인화의 해상도가 3배로 높아졌습니다.";
+/* Selection */
+"Select All" = "전체 선택";
+"Deselect All" = "선택 해제";
+"1 selected" = "1개 선택됨";
+"%d selected" = "%d개 선택됨";
+
+/* Library filters, caption style and photo view */
+"Search captions, films, dates" = "캡션, 필름, 날짜 검색";
+"Caption Size" = "캡션 크기";
+"Use Library Style" = "보관함 스타일 사용";
+"Font and size change this print only." = "글꼴과 크기는 이 인화에만 적용됩니다.";
+"Play" = "재생";
+"Pause" = "일시 정지";
+"Caption" = "캡션";
+
+/* Settings, What's New 1.0.12 and App Store reviews */
+"Default film" = "기본 필름";
+"Loaded when you open the app" = "앱을 열면 장전됩니다";
+"Use as Default" = "기본값으로 사용";
+"Selfies look the way you see yourself in a mirror" = "셀카가 거울에 비친 모습대로 나옵니다";
+"Sound in videos" = "동영상 소리";
+"Watch each photo slide out of the camera" = "사진이 카메라에서 나오는 모습을 표시";
+"Ask for a caption" = "캡션 입력 요청";
+"Right after each photo" = "사진을 찍은 직후";
+"Printed in the corner of the photo" = "사진 모서리에 인쇄됩니다";
+"Poly logo" = "Poly 로고";
+"Remove the Poly logo" = "Poly 로고 제거";
+"On prints you save or share" = "저장하거나 공유하는 인화에 표시";
+"You can also pinch in the library" = "라이브러리에서 손가락을 모으거나 벌려도 됩니다";
+"Your prints on the Home Screen" = "홈 화면에서 인화 보기";
+"Your prints are only on this device. Sign in to iCloud in the Settings app to sync them." = "인화가 이 기기에만 있습니다. 동기화하려면 설정 앱에서 iCloud에 로그인하세요.";
+"Write a Review" = "리뷰 쓰기";
+"Send Feedback" = "의견 보내기";
+"Help & About" = "도움말 및 정보";
+"Take a photo every" = "촬영 간격";
+"Stop after" = "종료 시간";
+"Font" = "서체";
+"A day to remember" = "기억하고 싶은 날";
+"Handwriting comes in one weight." = "손글씨 서체는 굵기가 하나입니다.";
+"To change a single print, open it in the library and tap Edit." = "인화 한 장만 바꾸려면 라이브러리에서 열고 편집을 탭하세요.";
+"See the film before you shoot" = "찍기 전에 필름을 확인";
+"The viewfinder shows your film, lens and frame live." = "뷰파인더에 필름, 렌즈, 프레임이 실시간으로 표시됩니다.";
+"Everything by the shutter" = "모든 것을 셔터 옆에";
+"Lens, frame and film sit in one row, and you can drag the zoom control." = "렌즈, 프레임, 필름이 한 줄에 있고, 줌 컨트롤을 드래그할 수 있습니다.";
+"A faster library" = "더 빨라진 라이브러리";
+"Search and filter your prints, and drag with two fingers to select many at once." = "인화를 검색하고 필터링하며, 두 손가락으로 드래그해 한 번에 여러 장을 선택하세요.";
+"A new photo view" = "새로운 사진 보기";
+"Browse your prints from the strip below, and tap one to hide everything else." = "아래 목록에서 인화를 넘겨 보고, 탭하면 나머지가 모두 숨겨집니다.";
+"A style for each caption" = "캡션마다 다른 스타일";
+"Pick the font, weight and size for a single print." = "인화마다 서체, 굵기, 크기를 선택하세요.";
+"What people say" = "사용자들의 이야기";
+"Reviews from the App Store. What do you think of Poly?" = "App Store 리뷰입니다. Poly를 어떻게 생각하시나요?";
+"5 out of 5 stars" = "별 5개 중 5개";
+"Translated" = "번역됨";
+"review.steelad6.title" = "훌륭한 대안";
+"review.steelad6.text" = "평소에는 필름으로 찍지만 카메라가 없을 때는 이 앱을 정말 즐겨 써요! 단순하지만 필요한 건 다 있어요 🎞️";
+"review.Hadn31.title" = "놀라운 앱";
+"review.Hadn31.text" = "최고예요! 말 그대로 인스탁스처럼 작동하는 점(사진이 현상되는 시간까지)과 캡션 추가 기능이 정말 마음에 들어요! 정말 잘 만드셨어요 ✨🤌🏻";
+"review.Nene.cs.title" = "정말 아름다워요";
+"review.Nene.cs.text" = "그래픽과 기능 모두 최고";

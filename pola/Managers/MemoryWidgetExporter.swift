@@ -10,13 +10,12 @@ enum MemoryWidgetExporter {
     private static let newestCount = 20
     private static let thumbnailSize = CGSize(width: 500, height: 500)
 
-    /// Fetches the library only when exporting, so the camera screen doesn't have to hold it.
-    static func export(from context: ModelContext, isPremium: Bool) {
-        let entries = (try? context.fetch(FetchDescriptor<PolaroidEntry>())) ?? []
-        export(entries: entries, isPremium: isPremium)
+    static func export(from library: PrintLibrary, container: ModelContainer, isPremium: Bool) {
+        library.reload()
+        export(library.prints, container: container, isPremium: isPremium)
     }
 
-    static func export(entries: [PolaroidEntry], isPremium: Bool) {
+    private static func export(_ entries: [PrintRecord], container: ModelContainer, isPremium: Bool) {
         guard let directory = MemorySnapshot.directory else { return }
 
         let chosen = pickMemories(from: entries)
@@ -31,7 +30,7 @@ enum MemoryWidgetExporter {
                 if let cached = ThumbnailCache.diskFileURL(id: entry.id, minimumPixelSize: minimumSize) {
                     pendingThumbnails.append((filename, .file(cached)))
                 } else {
-                    pendingThumbnails.append((filename, .photo(entry.imageData)))
+                    pendingThumbnails.append((filename, .photo(entry.id)))
                 }
             }
             return MemorySnapshot.Memory(
@@ -54,7 +53,7 @@ enum MemoryWidgetExporter {
         Task.detached(priority: .utility) {
             try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
             for (filename, source) in pendingThumbnails {
-                guard let data = source.data,
+                guard let data = source.data(in: container),
                       let image = UIImage(data: data),
                       let thumb = image.preparingThumbnail(of: fitting(image.size, in: maxSize)),
                       let jpeg = thumb.jpegData(compressionQuality: 0.8) else { continue }
@@ -72,7 +71,7 @@ enum MemoryWidgetExporter {
 
     /// Newest shots, every photo taken around today's date in earlier years (for "On this day"),
     /// and an even spread of the rest of the library.
-    private static func pickMemories(from entries: [PolaroidEntry]) -> [PolaroidEntry] {
+    private static func pickMemories(from entries: [PrintRecord]) -> [PrintRecord] {
         let developed = entries
             .filter { $0.developmentProgress >= 1 || Date().timeIntervalSince($0.timestamp) > 30 }
             .sorted { $0.timestamp > $1.timestamp }
@@ -115,7 +114,7 @@ enum MemoryWidgetExporter {
         return picked
     }
 
-    private static func frameColorHex(for entry: PolaroidEntry) -> String {
+    private static func frameColorHex(for entry: PrintRecord) -> String {
         if let hex = entry.packColorHex { return hex }
         if let pack = polaPackColors.first(where: { $0.name == entry.packName }) { return pack.color.hexString }
         return "FFFFFF"
@@ -124,12 +123,12 @@ enum MemoryWidgetExporter {
 
 nonisolated private enum ThumbnailSource {
     case file(URL)
-    case photo(Data)
+    case photo(UUID)
 
-    var data: Data? {
+    func data(in container: ModelContainer) -> Data? {
         switch self {
         case .file(let url): try? Data(contentsOf: url)
-        case .photo(let data): data
+        case .photo(let id): PrintLibrary.photoData(for: id, in: container)
         }
     }
 }

@@ -13,9 +13,11 @@ final class DetailThumbnailStrip: UIView {
     private static let expandedWidth: CGFloat = height + expandedMargin * 2
     private static let thumbnailPixelSize: CGFloat = height * 3
 
-    var entries: [PolaroidEntry] = [] {
+    var entries: [PrintRecord] = [] {
         didSet { collectionView.reloadData() }
     }
+
+    var library: PrintLibrary?
 
     /// Called with the index the person scrubbed or tapped to.
     var onSelect: ((Int) -> Void)?
@@ -70,6 +72,8 @@ final class DetailThumbnailStrip: UIView {
         let sideInset = max(0, (bounds.width - Self.thumbnailWidth) / 2)
         if collectionView.contentInset.left != sideInset {
             collectionView.contentInset = UIEdgeInsets(top: 0, left: sideInset, bottom: 0, right: sideInset)
+            // Rotating or unfolding moves the middle.
+            if pendingIndex == nil { pendingIndex = expandedIndex }
         }
         if let pendingIndex, bounds.width > 0 {
             self.pendingIndex = nil
@@ -161,7 +165,7 @@ extension DetailThumbnailStrip: UICollectionViewDataSource {
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: ThumbnailCell.reuseID, for: indexPath)
         guard let thumbnailCell = cell as? ThumbnailCell else { return cell }
-        thumbnailCell.configure(with: entries[indexPath.item], pixelSize: Self.thumbnailPixelSize)
+        thumbnailCell.configure(with: entries[indexPath.item], pixelSize: Self.thumbnailPixelSize, library: library)
         thumbnailCell.isCurrent = indexPath.item == expandedIndex
         return thumbnailCell
     }
@@ -266,7 +270,7 @@ private final class ThumbnailCell: UICollectionViewCell {
         imageView.image = nil
     }
 
-    func configure(with entry: PolaroidEntry, pixelSize: CGFloat) {
+    func configure(with entry: PrintRecord, pixelSize: CGFloat, library: PrintLibrary?) {
         entryID = entry.id
         accessibilityLabel = entry.caption.isEmpty
             ? entry.timestamp.formatted(date: .abbreviated, time: .shortened)
@@ -277,7 +281,7 @@ private final class ThumbnailCell: UICollectionViewCell {
         }
         let id = entry.id
         loadTask = Task { [weak self] in
-            let image = await entry.loadThumbnail(maxPixelSize: pixelSize)
+            let image = await library?.loadThumbnail(for: id, maxPixelSize: pixelSize)
             guard !Task.isCancelled, let self, self.entryID == id, let image else { return }
             self.imageView.image = image
         }

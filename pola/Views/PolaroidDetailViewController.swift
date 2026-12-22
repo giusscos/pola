@@ -19,19 +19,43 @@ private final class DetailVideoState {
     }
 }
 
+/// How far the print on screen has developed. Kept out of the model until it is done: writing it
+/// there on every step would count as an edit of the library each time.
+@Observable
+private final class DetailDevelopmentState {
+    var entryID: UUID?
+    var progress: Double = 1
+}
+
 @Observable
 private final class PageZoomState {
     var isZoomedIn = false
-    /// The page's safe area, applied as padding: the hosting view ignores its own safe area
-    /// because zooming scales it, which would otherwise make SwiftUI relayout mid-pinch.
-    var insets = EdgeInsets()
+    /// Goes up each time the flip button is pressed.
+    var flipCount = 0
+}
+
+/// The pages' safe area, applied as padding: the hosting view ignores its own safe area because
+/// zooming scales it, which would otherwise make SwiftUI relayout mid-pinch.
+@Observable
+private final class DetailLayoutState {
+    private(set) var insets = EdgeInsets()
+    /// Set while the bars are hidden, so the print keeps its place on screen.
+    @ObservationIgnored var isFrozen = false
+
+    func update(_ safeArea: UIEdgeInsets) {
+        guard !isFrozen else { return }
+        insets = EdgeInsets(top: safeArea.top, leading: safeArea.left, bottom: safeArea.bottom, trailing: safeArea.right)
+    }
 }
 
 private struct DetailPageView: View {
     @Bindable var entry: PolaroidEntry
     let store: PhotoStore
     let videoState: DetailVideoState
+    let development: DetailDevelopmentState
     let zoomState: PageZoomState
+    let layout: DetailLayoutState
+    let onTap: () -> Void
     @Environment(\.displayScale) private var displayScale
     @State private var pageSize: CGSize = .zero
     /// Downsampled to the screen; the full photo is only decoded for export.
@@ -44,6 +68,10 @@ private struct DetailPageView: View {
         return Int((max(pageSize.width, pageSize.height) * displayScale * zoomMultiplier).rounded(.up))
     }
 
+    private var developmentProgress: Double {
+        development.entryID == entry.id ? development.progress : entry.developmentProgress
+    }
+
     var body: some View {
         PolaroidPhotoCell(
             image: screenImage ?? entry.latestThumbnail,
@@ -52,8 +80,8 @@ private struct DetailPageView: View {
             playVideo: true,
             isVideoPlaying: videoState.isPlaying,
             isVideoLooping: videoState.isLooping,
-            developmentProgress: entry.developmentProgress,
-            animatedExternally: entry.developmentProgress < 1.0,
+            developmentProgress: developmentProgress,
+            animatedExternally: true,
             caption: entry.caption,
             backText: entry.backText,
             showMap: entry.showMap,
@@ -62,19 +90,23 @@ private struct DetailPageView: View {
             filterName: entry.filterName,
             packName: entry.packName,
             packColorHex: entry.packColorHex,
+            captionStyle: entry.captionStyle,
             fontScale: 1.7,
-            onDeveloped: { entry.developmentProgress = 1.0 }
+            isLifted: true,
+            flipTrigger: zoomState.flipCount,
+            onSingleTap: onTap
         )
         .aspectRatio(entry.frameFormat.frameAspect, contentMode: .fit)
-        .shadow(color: .black.opacity(0.2), radius: 24, x: 0, y: 6)
+        .animation(.snappy(duration: 0.3), value: entry.frameFormatRaw)
         .padding(.horizontal)
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { pageSize = $0 }
         .task(id: screenPixelSize) {
             guard screenPixelSize > 0 else { return }
             screenImage = await entry.downsampledImage(maxPixelSize: CGFloat(screenPixelSize))
         }
-        .padding(zoomState.insets)
+        .padding(layout.insets)
     }
 }
 
@@ -85,20 +117,28 @@ private final class ZoomablePageViewController: UIViewController, UIScrollViewDe
 
     let index: Int
     private let zoomState = PageZoomState()
+    private let layout: DetailLayoutState
     private let scrollView = UIScrollView()
     private let hostingController: UIHostingController<DetailPageView>
 
     var isZoomedIn: Bool { zoomState.isZoomedIn }
 
-    init(index: Int, entry: PolaroidEntry, store: PhotoStore, videoState: DetailVideoState) {
+    init(index: Int, entry: PolaroidEntry, store: PhotoStore, videoState: DetailVideoState,
+         development: DetailDevelopmentState, layout: DetailLayoutState, onTap: @escaping () -> Void) {
         self.index = index
+        self.layout = layout
         hostingController = UIHostingController(rootView: DetailPageView(
-            entry: entry, store: store, videoState: videoState, zoomState: zoomState
+            entry: entry, store: store, videoState: videoState, development: development,
+            zoomState: zoomState, layout: layout, onTap: onTap
         ))
         super.init(nibName: nil, bundle: nil)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    func flip() {
+        zoomState.flipCount += 1
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -116,6 +156,7 @@ private final class ZoomablePageViewController: UIViewController, UIScrollViewDe
         scrollView.showsVerticalScrollIndicator = false
         scrollView.contentInsetAdjustmentBehavior = .never
         scrollView.decelerationRate = .fast
+        scrollView.hideTopEdgeEffect()
         view.addSubview(scrollView)
 
         hostingController.safeAreaRegions = []
@@ -135,9 +176,7 @@ private final class ZoomablePageViewController: UIViewController, UIScrollViewDe
 
     override func viewSafeAreaInsetsDidChange() {
         super.viewSafeAreaInsetsDidChange()
-        let insets = view.safeAreaInsets
-        zoomState.insets = EdgeInsets(top: insets.top, leading: insets.left,
-                                      bottom: insets.bottom, trailing: insets.right)
+        layout.update(view.safeAreaInsets)
     }
 
     func viewForZooming(in scrollView: UIScrollView) -> UIView? {
@@ -150,15 +189,22 @@ private final class ZoomablePageViewController: UIViewController, UIScrollViewDe
     }
 }
 
+private extension UIScrollView {
+    /// Pages always count as scrolled, which from iOS 26 leaves a pale band behind the title.
+    func hideTopEdgeEffect() {
+        if #available(iOS 26, *) { topEdgeEffect.isHidden = true }
+    }
+}
+
 final class PolaroidDetailViewController: UIViewController {
 
-    var entries: [PolaroidEntry] = []
+    var entries: [PrintRecord] = []
     var startIndex: Int = 0
     var store: PhotoStore!
-    var modelContext: ModelContext!
+    var library: PrintLibrary!
     var onCurrentIndexChange: ((UUID) -> Void)?
     /// Set by the library so a delete from here can be undone like one from the grid.
-    var onDelete: ((PolaroidEntry) -> Void)?
+    var onDelete: ((PrintRecord) -> Void)?
 
     var currentEntryID: UUID? {
         guard currentIndex < entries.count else { return nil }
@@ -167,59 +213,66 @@ final class PolaroidDetailViewController: UIViewController {
 
     private var currentIndex: Int = 0 {
         didSet {
+            manageDevelopment()
             updateNavigationTitle()
             updateToolbar()
-            manageDevelopment()
             thumbnailStrip.setCurrentIndex(currentIndex, animated: true)
             if let id = currentEntryID { onCurrentIndexChange?(id) }
         }
     }
 
     private let videoState = DetailVideoState()
+    private let development = DetailDevelopmentState()
+    private let layout = DetailLayoutState()
     private var pageVC: UIPageViewController!
     private let thumbnailStrip = DetailThumbnailStrip()
     private var isSaving = false
     private var saveDidSucceed = false
 
     private var titleStackView: UIStackView?
-    private var weekdayLabel: UILabel?
-    private var timeLabel: UILabel?
+    private var dateLabel: UILabel?
+    private var detailsLabel: UILabel?
     private var titleNeedsSettleAnimation = false
     private var contentOffsetObservation: NSKeyValueObservation?
     private let shakeManager = CMMotionManager()
     private var developmentLink: CADisplayLink?
     private var shakeBonus: TimeInterval = 0
 
+    /// The print on screen, photo included; only it and its neighbors' pages hold theirs.
     private var currentEntry: PolaroidEntry? {
-        guard currentIndex < entries.count else { return nil }
-        return entries[currentIndex]
+        guard let id = currentEntryID else { return nil }
+        if loadedEntry?.id != id { loadedEntry = library.entry(for: id).map { (id, $0) } }
+        return loadedEntry?.entry
     }
+    private var loadedEntry: (id: UUID, entry: PolaroidEntry)?
 
     // MARK: - Development & shake
 
-    private func manageDevelopment() {
-        developmentLink?.invalidate()
-        developmentLink = nil
-        shakeManager.stopAccelerometerUpdates()
-        shakeBonus = 0
+    private static let developmentDuration: TimeInterval = 30
 
+    private func manageDevelopment() {
+        stopDevelopment()
         guard let entry = currentEntry else { return }
         let elapsed = Date().timeIntervalSince(entry.timestamp)
 
         // Already fully developed — mark it and bail
-        if elapsed >= 30 || entry.developmentProgress >= 1.0 {
-            entry.developmentProgress = 1.0
+        if elapsed >= Self.developmentDuration || entry.developmentProgress >= 1.0 {
+            // Setting it again would count as an edit and make the library update.
+            if entry.developmentProgress < 1.0 { entry.developmentProgress = 1.0 }
             return
         }
 
         // Seed shakeBonus from stored progress so we never go backwards.
         // Stored progress may be ahead of real time (due to prior shaking).
-        let storedProgress = entry.developmentProgress
-        shakeBonus = max(0, storedProgress * 30.0 - elapsed)
-        entry.developmentProgress = max(storedProgress, min(1.0, elapsed / 30.0))
+        shakeBonus = max(0, entry.developmentProgress * Self.developmentDuration - elapsed)
+        development.progress = max(entry.developmentProgress, elapsed / Self.developmentDuration)
+        development.entryID = entry.id
 
-        developmentLink = CADisplayLink(target: self, selector: #selector(tickDevelopment))
-        developmentLink?.add(to: .main, forMode: .common)
+        let link = CADisplayLink(target: self, selector: #selector(tickDevelopment))
+        // Half a minute of slow fading needs no more steps than this to look smooth.
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 10, maximum: 30, preferred: 20)
+        link.add(to: .main, forMode: .common)
+        developmentLink = link
 
         guard shakeManager.isAccelerometerAvailable else { return }
         shakeManager.accelerometerUpdateInterval = 0.1
@@ -234,24 +287,28 @@ final class PolaroidDetailViewController: UIViewController {
         }
     }
 
-    @objc private func tickDevelopment() {
-        guard let entry = currentEntry else {
-            developmentLink?.invalidate(); developmentLink = nil; return
+    /// Stores how far the print got, so it carries on from there next time.
+    private func stopDevelopment() {
+        developmentLink?.invalidate()
+        developmentLink = nil
+        shakeManager.stopAccelerometerUpdates()
+        shakeBonus = 0
+        if let id = development.entryID, let entry = library.entry(for: id),
+           development.progress > entry.developmentProgress {
+            entry.developmentProgress = development.progress
         }
+        development.entryID = nil
+    }
+
+    @objc private func tickDevelopment() {
+        guard let entry = currentEntry, development.entryID == entry.id else { return stopDevelopment() }
         let elapsed = Date().timeIntervalSince(entry.timestamp) + shakeBonus
-        let progress = min(1.0, elapsed / 30.0)
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        entry.developmentProgress = max(entry.developmentProgress, progress)
-        CATransaction.commit()
-        if progress >= 1.0 {
-            entry.developmentProgress = 1.0
+        development.progress = max(development.progress, min(1.0, elapsed / Self.developmentDuration))
+        if development.progress >= 1.0 {
+            stopDevelopment()
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             UIAccessibility.post(notification: .announcement, argument: NSLocalizedString("Developed", comment: ""))
-            try? modelContext.save()
-            developmentLink?.invalidate()
-            developmentLink = nil
-            shakeManager.stopAccelerometerUpdates()
+            library.reload()
             updateToolbar()
         }
     }
@@ -266,14 +323,19 @@ final class PolaroidDetailViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = Self.backdrop
         setupTitleView()
+        thumbnailStrip.library = library
         thumbnailStrip.entries = entries
         currentIndex = startIndex
         setupPageViewController()
         setupThumbnailStrip()
-        updateNavigationTitle()
-        updateToolbar()
+        thumbnailStrip.setCurrentIndex(currentIndex, animated: false)
+    }
+
+    /// A shade darker than white in light mode, so white frames stand out from it.
+    private static let backdrop = UIColor { traits in
+        traits.userInterfaceStyle == .dark ? .systemBackground : .secondarySystemBackground
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -283,11 +345,68 @@ final class PolaroidDetailViewController: UIViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        setBarsHidden(false)
         navigationController?.setToolbarHidden(true, animated: animated)
-        developmentLink?.invalidate()
-        developmentLink = nil
-        shakeManager.stopAccelerometerUpdates()
-        try? modelContext.save()
+        stopDevelopment()
+        library.reload()
+    }
+
+    // MARK: - Showing only the print
+
+    private var areBarsHidden = false
+
+    private func setBarsHidden(_ hidden: Bool) {
+        guard areBarsHidden != hidden else { return }
+        areBarsHidden = hidden
+        layout.isFrozen = true
+        navigationController?.setNavigationBarHidden(hidden, animated: true)
+        navigationController?.setToolbarHidden(hidden, animated: true)
+        // Turns the clock and battery light against the black.
+        navigationController?.overrideUserInterfaceStyle = hidden ? .dark : .unspecified
+        UIView.animate(withDuration: 0.25, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+            self.thumbnailStrip.alpha = hidden ? 0 : 1
+            self.view.backgroundColor = hidden ? .black : Self.backdrop
+        } completion: { _ in
+            self.layout.isFrozen = self.areBarsHidden
+            self.updatePageInsets()
+        }
+    }
+
+    private func updatePageInsets() {
+        guard let page = pageVC.viewControllers?.first else { return }
+        layout.update(page.view.safeAreaInsets)
+    }
+
+    /// The place kept for the print only fits the size the bars were hidden at.
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        setBarsHidden(false)
+        coordinator.animate(alongsideTransition: nil) { _ in self.updatePageInsets() }
+    }
+
+    private func toggleBars() {
+        // Without the bars VoiceOver users would have nothing to navigate to.
+        guard !UIAccessibility.isVoiceOverRunning else { return }
+        setBarsHidden(!areBarsHidden)
+    }
+
+    /// Follows edits, and drops prints that were deleted on another device while this view was open.
+    func libraryDidChange(_ prints: [PrintRecord]) {
+        let latest = Dictionary(prints.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+        let id = currentEntryID
+        let count = entries.count
+        entries = entries.compactMap { latest[$0.id] }
+        guard entries.count != count else { return }
+        guard !entries.isEmpty else { navigationController?.popViewController(animated: true); return }
+        thumbnailStrip.entries = entries
+        let index = entries.firstIndex { $0.id == id }
+        show(index ?? min(currentIndex, entries.count - 1))
+    }
+
+    private func show(_ index: Int, direction: UIPageViewController.NavigationDirection = .forward) {
+        currentIndex = index
+        guard let page = makePage(for: index) else { return }
+        pageVC.setViewControllers([page], direction: direction, animated: false)
     }
 
     // MARK: - Page view controller
@@ -309,7 +428,9 @@ final class PolaroidDetailViewController: UIViewController {
         pageVC.didMove(toParent: self)
 
         guard !entries.isEmpty else { return }
-        pageVC.setViewControllers([makePage(for: currentIndex)], direction: .forward, animated: false)
+        if let page = makePage(for: currentIndex) {
+            pageVC.setViewControllers([page], direction: .forward, animated: false)
+        }
         observePageScroll()
     }
 
@@ -318,8 +439,8 @@ final class PolaroidDetailViewController: UIViewController {
         thumbnailStrip.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(thumbnailStrip)
         NSLayoutConstraint.activate([
-            thumbnailStrip.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            thumbnailStrip.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            thumbnailStrip.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            thumbnailStrip.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             thumbnailStrip.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -gap),
             thumbnailStrip.heightAnchor.constraint(equalToConstant: DetailThumbnailStrip.height)
         ])
@@ -332,13 +453,13 @@ final class PolaroidDetailViewController: UIViewController {
     private func showPage(at index: Int) {
         guard index != currentIndex, index < entries.count else { return }
         let direction: UIPageViewController.NavigationDirection = index > currentIndex ? .forward : .reverse
-        currentIndex = index
-        pageVC.setViewControllers([makePage(for: index)], direction: direction, animated: false)
+        show(index, direction: direction)
         videoState.isPlaying = true
     }
 
     private func observePageScroll() {
         guard let sv = pageVC.view.subviews.compactMap({ $0 as? UIScrollView }).first else { return }
+        sv.hideTopEdgeEffect()
         contentOffsetObservation = sv.observe(\.contentOffset, options: .new) { [weak self] scrollView, _ in
             self?.applyTitleParallax(offsetX: scrollView.contentOffset.x, width: scrollView.bounds.width)
         }
@@ -354,8 +475,10 @@ final class PolaroidDetailViewController: UIViewController {
         stack.alpha = 1 - magnitude * 0.72
     }
 
-    private func makePage(for index: Int) -> UIViewController {
-        let vc = ZoomablePageViewController(index: index, entry: entries[index], store: store, videoState: videoState)
+    private func makePage(for index: Int) -> UIViewController? {
+        guard entries.indices.contains(index), let entry = library.entry(for: entries[index].id) else { return nil }
+        let vc = ZoomablePageViewController(index: index, entry: entry, store: store, videoState: videoState,
+                                            development: development, layout: layout, onTap: { [weak self] in self?.toggleBars() })
         vc.view.tag = index
         return vc
     }
@@ -384,37 +507,46 @@ final class PolaroidDetailViewController: UIViewController {
         stack.alignment = .center
         stack.spacing = 1
 
-        let weekday = UILabel()
-        weekday.font = .preferredFont(forTextStyle: .headline)
+        let date = UILabel()
+        date.font = .preferredFont(forTextStyle: .headline)
 
-        let time = UILabel()
-        time.font = .preferredFont(forTextStyle: .caption1)
-        time.textColor = .secondaryLabel
+        let details = UILabel()
+        details.font = .preferredFont(forTextStyle: .caption1)
+        details.textColor = .secondaryLabel
 
-        stack.addArrangedSubview(weekday)
-        stack.addArrangedSubview(time)
-        weekdayLabel = weekday
-        timeLabel = time
+        stack.addArrangedSubview(date)
+        stack.addArrangedSubview(details)
+        dateLabel = date
+        detailsLabel = details
         titleStackView = stack
         navigationItem.titleView = stack
     }
 
+    /// "Today" and "Yesterday" when they apply, otherwise the full date.
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .long
+        formatter.timeStyle = .none
+        formatter.doesRelativeDateFormatting = true
+        return formatter
+    }()
+
+    private static let timeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("EEEjmm")
+        return formatter
+    }()
+
     private func updateNavigationTitle() {
         guard let entry = currentEntry else { return }
-
-        let df = DateFormatter()
-        df.dateFormat = "EEEE"
-        let weekdayText = df.string(from: entry.timestamp)
-
-        let tf = DateFormatter()
-        tf.dateStyle = .none; tf.timeStyle = .short
-        let timeText = tf.string(from: entry.timestamp)
 
         let hadDirection = titleNeedsSettleAnimation
         titleNeedsSettleAnimation = false
 
-        weekdayLabel?.text = weekdayText
-        timeLabel?.text = timeText
+        dateLabel?.text = Self.dateFormatter.string(from: entry.timestamp)
+        detailsLabel?.text = [Self.timeFormatter.string(from: entry.timestamp), entry.filterName]
+            .compactMap { $0 }
+            .joined(separator: " · ")
 
         if hadDirection {
             UIView.animate(withDuration: 0.4, delay: 0,
@@ -430,11 +562,9 @@ final class PolaroidDetailViewController: UIViewController {
 
     // MARK: - Toolbar
 
-    private func updateToolbar() {
-        let flex = UIBarButtonItem(systemItem: .flexibleSpace)
-
-        // Tap shares the polaroid; long-press offers the story layout.
-        let shareBtn = UIBarButtonItem(
+    /// Tap shares the polaroid; long-press offers the story layout.
+    private lazy var shareItem: UIBarButtonItem = {
+        let item = UIBarButtonItem(
             title: nil,
             image: UIImage(systemName: "square.and.arrow.up"),
             primaryAction: UIAction { [weak self] _ in self?.shareCurrent() },
@@ -445,39 +575,61 @@ final class PolaroidDetailViewController: UIViewController {
                 }
             ])
         )
-        let saveIcon = saveDidSucceed ? "checkmark" : "square.and.arrow.down"
-        let saveBtn = UIBarButtonItem(image: UIImage(systemName: saveIcon), style: .plain,
-                                      target: self, action: #selector(saveCurrent))
-        saveBtn.isEnabled = !isSaving && !saveDidSucceed
-        let editBtn = UIBarButtonItem(image: UIImage(systemName: "pencil"), style: .plain,
-                                      target: self, action: #selector(editCurrent))
-        let deleteBtn = UIBarButtonItem(image: UIImage(systemName: "trash"), style: .plain,
-                                        target: self, action: #selector(deleteCurrentPrompt))
-        deleteBtn.tintColor = .systemRed
+        item.accessibilityLabel = NSLocalizedString("Share", comment: "")
+        return item
+    }()
+    private lazy var favoriteItem = makeItem("heart", "Add to Favorites", #selector(toggleFavorite))
+    private lazy var saveItem = makeItem("square.and.arrow.down", "Save to Photos", #selector(saveCurrent))
+    private lazy var editItem = makeItem("pencil", "Edit Print", #selector(editCurrent))
+    private lazy var deleteItem: UIBarButtonItem = {
+        let item = makeItem("trash", "Delete", #selector(deleteCurrentPrompt))
+        item.tintColor = .systemRed
+        return item
+    }()
+    private lazy var flipItem = makeItem("arrow.left.and.right.righttriangle.left.righttriangle.right", "Flip",
+                                         #selector(flipCurrent))
+    private lazy var playItem = makeItem("pause.fill", "Pause", #selector(togglePlay))
+    private lazy var loopItem: UIBarButtonItem = {
+        let item = UIBarButtonItem(image: nil, menu: nil)
+        item.accessibilityLabel = NSLocalizedString("Loop", comment: "")
+        return item
+    }()
+    /// The visible alternative to shaking the phone.
+    private lazy var developItem = makeItem("wand.and.rays", "Develop faster", #selector(developFaster))
+
+    private func makeItem(_ icon: String, _ label: String, _ action: Selector) -> UIBarButtonItem {
+        let item = UIBarButtonItem(image: UIImage(systemName: icon), style: .plain, target: self, action: action)
+        item.accessibilityLabel = NSLocalizedString(label, comment: "")
+        return item
+    }
+
+    /// The buttons are made once and only changed when they differ, so paging through prints
+    /// doesn't rebuild the bars each time.
+    private func updateToolbar() {
+        if toolbarItems == nil {
+            let flex = { UIBarButtonItem(systemItem: .flexibleSpace) }
+            toolbarItems = [shareItem, flex(), favoriteItem, flex(), saveItem, flex(), editItem, flex(), deleteItem]
+        }
+        saveItem.image = UIImage(systemName: saveDidSucceed ? "checkmark" : "square.and.arrow.down")
+        saveItem.isEnabled = !isSaving && !saveDidSucceed
         let isFavorite = currentEntry?.isFavorite == true
-        let favoriteBtn = UIBarButtonItem(image: UIImage(systemName: isFavorite ? "heart.fill" : "heart"), style: .plain,
-                                          target: self, action: #selector(toggleFavorite))
-        favoriteBtn.accessibilityLabel = NSLocalizedString(isFavorite ? "Remove from Favorites" : "Add to Favorites", comment: "")
+        favoriteItem.image = UIImage(systemName: isFavorite ? "heart.fill" : "heart")
+        favoriteItem.tintColor = isFavorite ? .systemPink : nil
+        favoriteItem.accessibilityLabel = NSLocalizedString(isFavorite ? "Remove from Favorites" : "Add to Favorites", comment: "")
 
-        toolbarItems = [shareBtn, flex, favoriteBtn, flex, saveBtn, flex, editBtn, flex, deleteBtn]
-
+        var items = [flipItem]
         if currentEntry?.videoFilename != nil {
-            let loopBtn = UIBarButtonItem(
-                image: UIImage(systemName: videoState.isLooping ? "repeat" : "1.circle"),
-                menu: makeLoopMenu()
-            )
-            let playIcon = videoState.isPlaying ? "pause.fill" : "play.fill"
-            let playBtn = UIBarButtonItem(image: UIImage(systemName: playIcon), style: .plain,
-                                          target: self, action: #selector(togglePlay))
-            navigationItem.rightBarButtonItems = [playBtn, loopBtn]
-        } else if let entry = currentEntry, entry.developmentProgress < 1.0 {
-            // The visible alternative to shaking the phone.
-            let developBtn = UIBarButtonItem(image: UIImage(systemName: "wand.and.rays"), style: .plain,
-                                             target: self, action: #selector(developFaster))
-            developBtn.accessibilityLabel = NSLocalizedString("Develop faster", comment: "")
-            navigationItem.rightBarButtonItems = [developBtn]
-        } else {
-            navigationItem.rightBarButtonItems = []
+            loopItem.image = UIImage(systemName: videoState.isLooping ? "repeat" : "1.circle")
+            loopItem.menu = makeLoopMenu()
+            playItem.image = UIImage(systemName: videoState.isPlaying ? "pause.fill" : "play.fill")
+            playItem.accessibilityLabel = NSLocalizedString(videoState.isPlaying ? "Pause" : "Play", comment: "")
+            items += [playItem, loopItem]
+        } else if development.entryID != nil {
+            // A print can't be turned over until it has developed.
+            items = [developItem]
+        }
+        if navigationItem.rightBarButtonItems != items {
+            navigationItem.rightBarButtonItems = items
         }
     }
 
@@ -500,6 +652,11 @@ final class PolaroidDetailViewController: UIViewController {
 
     // MARK: - Actions
 
+    @objc private func flipCurrent() {
+        (pageVC.viewControllers?.first as? ZoomablePageViewController)?.flip()
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
     /// Same as one shake: six seconds of development.
     @objc private func developFaster() {
         shakeBonus += 6
@@ -509,6 +666,7 @@ final class PolaroidDetailViewController: UIViewController {
     @objc private func toggleFavorite() {
         guard let entry = currentEntry else { return }
         entry.isFavorite.toggle()
+        library.reload()
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         updateToolbar()
     }
@@ -561,7 +719,8 @@ final class PolaroidDetailViewController: UIViewController {
 
     @objc private func editCurrent() {
         guard let entry = currentEntry else { return }
-        let vc = UIHostingController(rootView: EditPolaroidSheet(entry: entry))
+        let vc = UIHostingController(rootView: EditPolaroidSheet(entry: entry)
+            .onDisappear { [weak self] in self?.library.reload() })
         vc.sheetPresentationController?.detents = [.medium(), .large()]
         vc.sheetPresentationController?.prefersGrabberVisible = true
         present(vc, animated: true)
@@ -579,21 +738,11 @@ final class PolaroidDetailViewController: UIViewController {
 
     private func deleteCurrentPhoto() {
         guard currentIndex < entries.count else { return }
-        let entry = entries[currentIndex]
-        let target = min(max(0, currentIndex >= entries.count - 1 ? currentIndex - 1 : currentIndex), entries.count - 2)
-        if let onDelete {
-            onDelete(entry)
-        } else {
-            if let filename = entry.videoFilename { store.deleteVideo(filename: filename) }
-            ThumbnailCache.remove(id: entry.id)
-            modelContext.delete(entry)
-        }
-        entries.remove(at: currentIndex)
+        let removed = entries.remove(at: currentIndex)
         thumbnailStrip.entries = entries
-
+        onDelete?(removed)
         guard !entries.isEmpty else { navigationController?.popViewController(animated: true); return }
-        currentIndex = target
-        pageVC.setViewControllers([makePage(for: currentIndex)], direction: .forward, animated: false)
+        show(min(currentIndex, entries.count - 1))
     }
 }
 

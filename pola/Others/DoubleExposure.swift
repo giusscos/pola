@@ -19,8 +19,15 @@ nonisolated enum DoubleExposure {
     }
 
     static func blend(_ first: UIImage, _ second: UIImage, balance: Double = 0) -> UIImage? {
-        let balance = min(max(balance, balanceRange.lowerBound), balanceRange.upperBound)
         guard let base = upright(first), let overlay = upright(second) else { return nil }
+        let blended = blend(base, overlay, balance: balance)
+        guard let cgImage = context.createCGImage(blended, from: base.extent) else { return nil }
+        return UIImage(cgImage: cgImage, scale: first.scale, orientation: .up)
+    }
+
+    /// The same blend on a Core Image graph, for the viewfinder. Both images are upright, at the origin.
+    static func blend(_ base: CIImage, _ overlay: CIImage, balance: Double) -> CIImage {
+        let balance = min(max(balance, balanceRange.lowerBound), balanceRange.upperBound)
         // Both shots come from the same lens and zoom, but fill the second onto the first, as the
         // viewfinder does, in case the capture formats differ.
         let scale = max(base.extent.width / overlay.extent.width, base.extent.height / overlay.extent.height)
@@ -39,17 +46,15 @@ nonisolated enum DoubleExposure {
                 kCIInputEVKey: interpolate(balance, first: 0, standard: -0.35, second: -0.6)
             ])
         ])
-        let blended = fitted.applyingFilter("CIBlendWithMask", parameters: [
+        return fitted.applyingFilter("CIBlendWithMask", parameters: [
             kCIInputBackgroundImageKey: screened,
             kCIInputMaskImageKey: solidityMask(for: fitted, balance: balance),
         ])
-        guard let cgImage = context.createCGImage(blended, from: base.extent) else { return nil }
-        return UIImage(cgImage: cgImage, scale: first.scale, orientation: .up)
     }
 
     /// Bakes the photo's orientation (including front-camera mirroring) into its pixels, so shots
     /// line up as they did in the viewfinder.
-    private static func upright(_ image: UIImage) -> CIImage? {
+    static func upright(_ image: UIImage) -> CIImage? {
         guard let ciImage = CIImage(image: image) else { return nil }
         let oriented = ciImage.oriented(CGImagePropertyOrientation(image.imageOrientation))
         return oriented.transformed(by: CGAffineTransform(translationX: -oriented.extent.minX,

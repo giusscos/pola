@@ -12,9 +12,11 @@ enum CameraMode: String, CaseIterable {
     case doubleExposure = "DOUBLE EXPOSURE"
 }
 
+/// The options opened above the shutter in the compact layout.
 enum ActiveStrip: Equatable {
-    case filters
-    case colors
+    case films
+    case lenses
+    case frames
     case none
 }
 
@@ -24,10 +26,13 @@ struct ContentView: View {
     @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding = false
     @Environment(PhotoStore.self) private var store
     @Environment(\.modelContext) private var modelContext
+    @Environment(PrintLibrary.self) private var library
     @Environment(\.openURL) private var openURL
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var controlPanes: ControlPanes? = nil
     @State private var filmStockPreviews: [String: UIImage] = [:]
+    /// Keyed by lens name, with "" for no lens; each shows the selected film through that lens.
+    @State private var lensPreviews: [String: UIImage] = [:]
     /// Only the newest prints: the library button shows two, one more covers the print in progress.
     @Query(Self.recentEntriesDescriptor) private var recentEntries: [PolaroidEntry]
     /// The new print waiting for a caption.
@@ -35,6 +40,8 @@ struct ContentView: View {
     @State private var pendingCaption: String = ""
     @State private var showCaptionInput = false
     @State private var viewfinderSteadyHeight: CGFloat?
+    @State private var viewfinderFrameHeight: CGFloat = 0
+    @State private var stripHeight: CGFloat = 0
     @State private var showLibrary = false
     @State private var libraryDetailOpen = false
     @State private var librarySelectMode = false
@@ -45,6 +52,13 @@ struct ContentView: View {
     @State private var activeStrip: ActiveStrip = .none
     @State private var cameraMode: CameraMode = .photo
     @State private var cameraBlurRadius: CGFloat = 0
+    @State private var cameraTurn: Double = 0
+    /// Hides the viewfinder while the cameras switch.
+    @State private var cameraCover: CameraCover?
+    @State private var isFlippingCamera = false
+    @State private var hasCameraFrame = false
+    /// Stays true after the first time, so coming back from the library doesn't develop it again.
+    @State private var isViewfinderDeveloped = false
     @AppStorage("timelapseInterval") private var timelapsInterval: Double = 5
     @AppStorage("timelapseDuration") private var timelapseDuration: Double = 60
     @AppStorage("timelapseSaveAsVideo") private var timelapseSaveAsVideo: Bool = false
@@ -57,7 +71,6 @@ struct ContentView: View {
     /// See `DoubleExposure.balanceRange`; 0 is the default look.
     @State private var doubleExposureBalance: Double = 0
     @Namespace private var sheetZoom
-    @Namespace private var zoomNamespace
     @Environment(PremiumManager.self) private var premium
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("totalPhotosCount") private var totalPhotosCount: Int = 0
@@ -68,13 +81,12 @@ struct ContentView: View {
     @AppStorage("selectedFrameFormat") private var selectedFrameFormatRaw = FrameFormat.classic.rawValue
     // Drives the paywall sheet via `.sheet(item:)` so the sheet always sees the context it was opened with.
     @State private var paywallContext: PaywallContext? = nil
-    // Paywall requested from inside the Filters sheet; shown once that sheet has finished dismissing.
-    @State private var pendingPaywallContext: PaywallContext? = nil
     @State private var showLocationPrompt = false
     // Set by a widget tap; the library opens this polaroid once it's on screen.
     @State private var libraryDeepLinkID: UUID? = nil
     @State private var didApplyDefaultFilter = false
-    @State private var showFiltersSheet = false
+    /// Set as the film row opens, so NEW badges stay for that visit even though it marks the drop as seen.
+    @State private var showsNewFilmBadges = false
     @State private var printingEntry: PolaroidEntry? = nil
     @State private var printingEntries: [PolaroidEntry] = []
     @State private var timelapsePendingEntries: [PolaroidEntry] = []
@@ -131,7 +143,7 @@ struct ContentView: View {
             return .filter(filter.name)
         }
         if let lens = selectedLens, lens.isLocked(for: premium) {
-            return .feature(.filmStocks)
+            return .feature(.lenses)
         }
         return nil
     }
@@ -151,6 +163,20 @@ struct ContentView: View {
         CaptureLook(film: activeFilter?.effect, lens: selectedLens, filterName: selectedFilterName,
                     packName: selectedPackName, frameFormat: activeFrameFormat,
                     coordinate: cameraManager.lastCoordinate)
+    }
+
+    /// What the viewfinder develops live. Not in Video mode: recordings keep the camera's own colours,
+    /// so showing them developed would promise a look the video doesn't have.
+    private var viewfinderLook: ViewfinderLook? {
+        guard cameraMode != .video, activeFilter?.effect != nil || selectedLens != nil else { return nil }
+        return ViewfinderLook(film: activeFilter?.effect, lens: selectedLens,
+                              isDoubleExposure: cameraMode == .doubleExposure, balance: doubleExposureBalance,
+                              isStill: reduceMotion)
+    }
+
+    /// Tint, vignette and grain that stand in for the film while the viewfinder isn't developed live.
+    private var showsFilmHints: Bool {
+        !cameraManager.viewfinder.isShowingFilm
     }
 
     private func makeEntry(imageData: Data, look: CaptureLook, isTimelapse: Bool = false,
@@ -252,7 +278,7 @@ struct ContentView: View {
         var parts: [String] = []
         if locked { parts.append(NSLocalizedString("Locked", comment: "")) }
         if filter.isFree && !premium.isPremium { parts.append(NSLocalizedString("Free", comment: "")) }
-        if filter.isNew && seenDropID < FilmDrops.latestDropID { parts.append(NSLocalizedString("New", comment: "")) }
+        if filter.isNew && showsNewFilmBadges { parts.append(NSLocalizedString("New", comment: "")) }
         return parts.joined(separator: ", ")
     }
 
@@ -260,23 +286,14 @@ struct ContentView: View {
         cameraManager.isRecording || cameraManager.isTimelapsing || isHoldingFirstExposure
     }
 
-    /// The chip for the lens in use: the largest stop at or below the current zoom, so a pinch
-    /// between stops keeps the nearer lower one selected.
-    private var selectedZoomOption: ZoomOption? {
-        let current = cameraManager.currentZoomFactor
-        return cameraManager.availableZoomOptions.last { $0.factor <= current + 0.01 }
-            ?? cameraManager.availableZoomOptions.first
-    }
-
-    private func zoomLabel(for option: ZoomOption, isSelected: Bool) -> String {
-        let current = cameraManager.currentZoomFactor
-        guard isSelected, abs(current - option.factor) > 0.05 else { return option.name }
-        return String(format: "%.1fx", current * option.displayMultiplier)
+    /// With a film loaded, waits for its first frame too, so the plain picture never flashes by.
+    private var isViewfinderReady: Bool {
+        hasCameraFrame && (!cameraManager.viewfinder.isActive || cameraManager.viewfinder.isShowingFilm)
     }
 
     private var isHardwareShutterEnabled: Bool {
         cameraManager.isAuthorized && hasSeenOnboarding && !showLibrary && !showSettings
-            && !showFiltersSheet && !showTimeLapseSettings && paywallContext == nil
+            && !showTimeLapseSettings && paywallContext == nil
             && !isPrinting && !showCaptionInput
     }
 
@@ -348,6 +365,8 @@ struct ContentView: View {
                     VStack(spacing: 0) {
                         CameraPreviewView(
                             session: cameraManager.session,
+                            viewfinder: cameraManager.viewfinder,
+                            showsLiveFilm: cameraManager.viewfinder.isActive,
                             mirrorFrontCamera: frontCameraMirrored,
                             isFrontCamera: cameraManager.currentPosition == .front,
                             isZoomEnabled: !isZoomLocked,
@@ -358,15 +377,21 @@ struct ContentView: View {
                                 } else {
                                     pinchStartZoom = cameraManager.currentZoomFactor
                                 }
-                            }
+                            },
+                            onFirstFrame: { hasCameraFrame = true }
                         )
                             .aspectRatio(3.0 / 4.0, contentMode: .fit)
-                            .frame(maxWidth: .infinity)
                             .clipped()
                             .blur(radius: cameraBlurRadius)
-                            .saturation(activeFilter?.previewSaturation ?? 1.0)
                             .overlay {
-                                if cameraMode == .doubleExposure, let ghost = cameraManager.doubleExposureFirstShot {
+                                if let cameraCover {
+                                    cameraCover
+                                        .transition(.asymmetric(insertion: .identity, removal: .opacity))
+                                }
+                            }
+                            .saturation(showsFilmHints ? activeFilter?.previewSaturation ?? 1.0 : 1.0)
+                            .overlay {
+                                if cameraMode == .doubleExposure, showsFilmHints, let ghost = cameraManager.doubleExposureFirstShot {
                                     DoubleExposureGhost(image: ghost, balance: doubleExposureBalance)
                                         .transition(.opacity)
                                 }
@@ -380,7 +405,7 @@ struct ContentView: View {
                                     .accessibilityHidden(true)
                             }
                             .overlay {
-                                if let tint = activeFilter?.previewTintColor {
+                                if showsFilmHints, let tint = activeFilter?.previewTintColor {
                                     // Stronger tint so the filter is visible in the viewfinder
                                     tint.opacity(0.20).blendMode(.multiply)
                                         .accessibilityHidden(true)
@@ -388,7 +413,7 @@ struct ContentView: View {
                             }
                             .overlay {
                                 // Vignette hint in preview when a filter is active
-                                if activeFilter?.effect != nil && selectedLens == nil {
+                                if showsFilmHints && activeFilter?.effect != nil && selectedLens == nil {
                                     RadialGradient(
                                         colors: [.clear, .black.opacity(0.50)],
                                         center: .center,
@@ -400,7 +425,7 @@ struct ContentView: View {
                                 }
                             }
                             .overlay {
-                                if let lens = selectedLens {
+                                if showsFilmHints, let lens = selectedLens {
                                     LensViewfinderHint(lens: lens)
                                         .accessibilityHidden(true)
                                         .transition(.opacity)
@@ -420,29 +445,49 @@ struct ContentView: View {
                                     }
                                 }
                             }
-                            .overlay {
-                                if activeFrameFormat != .classic {
-                                    FrameFormatGuide(imageAspect: activeFrameFormat.imageAspect)
-                                        .accessibilityHidden(true)
-                                        .transition(.opacity)
-                                }
+                            // The window takes the print's shape. The whole 3:4 frame is still drawn behind it,
+                            // because films develop the full photo and the print crops it afterwards.
+                            .modifier(ViewfinderDevelop(isDeveloped: isViewfinderDeveloped))
+                            .clipShape(ViewfinderWindow(aspect: activeFrameFormat.imageAspect))
+                            .background {
+                                // The empty window, until the camera has something to show.
+                                ViewfinderWindow(aspect: activeFrameFormat.imageAspect)
+                                    .fill(.white.opacity(0.08))
+                                    .accessibilityHidden(true)
                             }
-                            .animation(.easeInOut(duration: 0.25), value: activeFrameFormat)
-                            .overlay(alignment: .top) {
-                                if let locked = lockedPreview {
-                                    lockedPreviewBanner(name: locked.name, color: locked.color)
-                                        .padding(.top, 12)
-                                        .transition(.move(edge: .top).combined(with: .opacity))
-                                } else if cameraMode == .doubleExposure {
-                                    doubleExposureBanner
-                                        .padding(.top, 12)
-                                        .transition(.move(edge: .top).combined(with: .opacity))
-                                }
+                            .modifier(CameraTurn(angle: reduceMotion ? 0 : cameraTurn))
+                            .scaleEffect(isViewfinderDeveloped || reduceMotion ? 1 : 0.94)
+                            .animation(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.2), value: isViewfinderDeveloped)
+                            .task(id: isViewfinderReady) {
+                                guard !isViewfinderDeveloped else { return }
+                                // Without a first frame, show whatever the camera has rather than nothing.
+                                if !isViewfinderReady { try? await Task.sleep(for: .seconds(2)) }
+                                if !Task.isCancelled { isViewfinderDeveloped = true }
+                            }
+                            .contentShape(ViewfinderWindow(aspect: activeFrameFormat.imageAspect))
+                            .overlay {
+                                Color.clear
+                                    .aspectRatio(activeFrameFormat.imageAspect, contentMode: .fit)
+                                    .overlay(alignment: .top) {
+                                        if let locked = lockedPreview {
+                                            lockedPreviewBanner(name: locked.name, color: locked.color)
+                                                .padding(.top, 12)
+                                                .transition(.move(edge: .top).combined(with: .opacity))
+                                        } else if cameraMode == .doubleExposure {
+                                            doubleExposureBanner
+                                                .padding(.top, 12)
+                                                .transition(.move(edge: .top).combined(with: .opacity))
+                                        }
+                                    }
                             }
                             .animation(.spring(duration: 0.4, bounce: 0.2), value: isPreviewingLockedFilter)
                             .animation(.spring(duration: 0.4, bounce: 0.2), value: cameraMode == .doubleExposure)
-                            // Rounded and inset in the wide layout so it clears the display's corners.
-                            .clipShape(RoundedRectangle(cornerRadius: usesBottomControls ? 0 : 24))
+                            .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.15), value: activeFrameFormat)
+                            .padding(.horizontal, usesBottomControls ? ViewfinderWindow.margin : 0)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewfinderFrameHeight = $0 }
+                            .scaleEffect(viewfinderScale, anchor: .top)
+                            .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.2), value: viewfinderScale)
+                            .frame(maxWidth: .infinity)
                         if usesBottomControls {
                             Spacer()
                         }
@@ -457,15 +502,14 @@ struct ContentView: View {
                         if !showCaptionInput { viewfinderSteadyHeight = height }
                     }
                     .viewfinderPane(sidePanes)
-                } else {
+                } else if cameraManager.isAccessDenied {
                     VStack(spacing: 8) {
                         Image(systemName: "camera.fill")
                             .font(.largeTitle)
                         Text("Camera access required")
                             .font(.headline)
                         // Without this, someone who tapped "Don't Allow" during onboarding is stuck.
-                        if cameraManager.isAccessDenied,
-                           let settingsURL = URL(string: UIApplication.openSettingsURLString) {
+                        if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
                             Text("Turn on camera access in Settings to start shooting.")
                                 .font(.subheadline)
                                 .multilineTextAlignment(.center)
@@ -497,28 +541,40 @@ struct ContentView: View {
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
 
-                    if activeStrip == .colors {
-                        colorStrip
-                            .padding(.bottom, 12)
-                            .transition(.asymmetric(
-                                insertion: .move(edge: .bottom).combined(with: .opacity),
-                                removal: .move(edge: .bottom).combined(with: .opacity)
-                            ))
+                    Group {
+                        if showsStrip {
+                            Group {
+                                switch activeStrip {
+                                // The row being left clears quickly, so it isn't seen behind the new cards.
+                                case .films: filmStrip.transition(.opacity.animation(.easeOut(duration: 0.12)))
+                                case .lenses: lensStrip.transition(.opacity.animation(.easeOut(duration: 0.12)))
+                                case .frames, .none: frameStrip.transition(.opacity.animation(.easeOut(duration: 0.12)))
+                                }
+                            }
+                            .modifier(EdgeFade())
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stripHeight = $0 }
+                            // The cards bring themselves in, one after another.
+                            .transition(.asymmetric(insertion: .identity,
+                                                    removal: .move(edge: .bottom).combined(with: .opacity)))
+                        } else if usesBottomControls && showsBalanceControl {
+                            doubleExposureBalanceControl
+                                .padding(.horizontal, 20)
+                                .foldAvoiding()
+                                .padding(.bottom, 2)
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                        } else if usesBottomControls && cameraManager.availableZoomOptions.count > 1 {
+                            zoomControlRow
+                                .foldAvoiding()
+                                .padding(.bottom, 2)
+                        }
                     }
-
-                    if usesBottomControls && showsBalanceControl {
-                        doubleExposureBalanceControl
-                            .padding(.horizontal, 20)
-                            .foldAvoiding()
-                            .padding(.bottom, 8)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    } else if usesBottomControls && cameraManager.availableZoomOptions.count > 1 {
-                        zoomControlRow
-                            .foldAvoiding()
-                            .padding(.bottom, 8)
-                    }
+                    .frame(maxWidth: .infinity)
                 }
                 .animation(.spring(duration: 0.45, bounce: 0.2), value: activeStrip)
+                .onChange(of: showsBalanceControl) { _, shows in
+                    // The balance slider takes the strip's place once the first exposure is held.
+                    if shows { activeStrip = .none }
+                }
                 .animation(.spring(duration: 0.4, bounce: 0.1), value: showCaptionInput)
                 .animation(.spring(duration: 0.4, bounce: 0.1), value: showLocationPrompt)
                 .animation(.spring(duration: 0.4, bounce: 0.1), value: showsBalanceControl)
@@ -540,7 +596,8 @@ struct ContentView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if usesBottomControls {
                     bottomRow
-                        .ignoresSafeArea()
+                        // Not sideways: the iPhone Duo's side rail swallows taps on anything under it.
+                        .ignoresSafeArea(edges: .vertical)
                 }
             }
             // Only the compact layout's caption card lifts the screen with the keyboard. The print
@@ -571,6 +628,7 @@ struct ContentView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { flipCameraWithAnimation() } label: {
                         Image(systemName: "arrow.triangle.2.circlepath.camera")
+                            .symbolEffect(.rotate, value: cameraTurn)
                     }
                     .accessibilityLabel(Text("Flip Camera"))
                     .disabled(isHoldingFirstExposure)
@@ -578,7 +636,8 @@ struct ContentView: View {
             }
         }
         .fullScreenCover(isPresented: $showLibrary) {
-            LibraryView(isDetailOpen: $libraryDetailOpen, isSelectMode: $librarySelectMode, openEntryID: $libraryDeepLinkID)
+            LibraryView(isDetailOpen: $libraryDetailOpen, isSelectMode: $librarySelectMode, openEntryID: $libraryDeepLinkID,
+                        onClose: { showLibrary = false })
                 .ignoresSafeArea()
                 .environment(PremiumManager.shared)
                 .navigationTransition(.zoom(sourceID: "library", in: sheetZoom))
@@ -598,21 +657,8 @@ struct ContentView: View {
             )
             .environment(PremiumManager.shared)
         }
-        .sheet(isPresented: $showFiltersSheet, onDismiss: {
-            if let pending = pendingPaywallContext {
-                pendingPaywallContext = nil
-                presentPaywall(pending)
-            }
-        }) {
-            FiltersView(selectedFilterName: $selectedFilterName, selectedLens: $selectedLens, selectedPackName: $selectedPackName, selectedFrameFormatRaw: $selectedFrameFormatRaw, onPaywallRequested: { context in
-                pendingPaywallContext = context
-                showFiltersSheet = false
-            })
-            .environment(PremiumManager.shared)
-            .navigationTransition(.zoom(sourceID: "filtersSheet", in: sheetZoom))
-        }
         .sheet(isPresented: $showTimeLapseSettings) {
-            TimeLapseSettingsView(interval: $timelapsInterval, duration: $timelapseDuration, saveAsVideo: $timelapseSaveAsVideo)
+            TimeLapseSettingsView()
                 .navigationTransition(.zoom(sourceID: "timelapse", in: sheetZoom))
         }
         .overlay {
@@ -641,7 +687,7 @@ struct ContentView: View {
         }
         .onChange(of: premium.isPremium) { _, isPremium in
             if isPremium { applyDefaultFilterIfNeeded() }
-            MemoryWidgetExporter.export(from: modelContext, isPremium: isPremium)
+            MemoryWidgetExporter.export(from: library, container: modelContext.container, isPremium: isPremium)
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -649,7 +695,7 @@ struct ContentView: View {
                 // Catch renewals, expirations and refunds that happened while the app was in the background.
                 Task { await premium.refreshPurchaseStatus() }
             case .background:
-                MemoryWidgetExporter.export(from: modelContext, isPremium: premium.isPremium)
+                MemoryWidgetExporter.export(from: library, container: modelContext.container, isPremium: premium.isPremium)
             default:
                 break
             }
@@ -658,6 +704,9 @@ struct ContentView: View {
         .onChange(of: countdownValue) { _, value in
             guard isCountingDown, value > 0 else { return }
             AccessibilityNotification.Announcement("\(value)").post()
+        }
+        .onChange(of: viewfinderLook, initial: true) { _, look in
+            cameraManager.viewfinder.setLook(look)
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: cameraManager.shutterCount)
         .onChange(of: cameraManager.shutterCount) {
@@ -668,8 +717,12 @@ struct ContentView: View {
             }
         }
         // Volume buttons and Camera Control take a photo, or start and stop a recording.
-        .onCameraCaptureEvent(isEnabled: isHardwareShutterEnabled) { event in
-            if event.phase == .ended { handleShutter() }
+        // Kept behind the screen: placed on the screen itself, it takes every tap meant for the
+        // iPhone Duo's side toolbar. It must be a drawn color, because a clear one drops the events.
+        .background {
+            Color.black.onCameraCaptureEvent(isEnabled: isHardwareShutterEnabled) { event in
+                if event.phase == .ended { handleShutter() }
+            }
         }
         .onChange(of: cameraMode) { _, mode in
             if mode != .video {
@@ -780,29 +833,181 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Filter strip
+    // MARK: - Lens and frame strips
 
-    private var filterStrip: some View {
+    private var showsStrip: Bool {
+        usesBottomControls && activeStrip != .none && !showCaptionInput
+    }
+
+    /// Shrinks the viewfinder just enough to clear an open strip, so the lens or format being
+    /// picked is seen in full. Scaled rather than resized to leave the camera layers alone.
+    private var viewfinderScale: CGFloat {
+        guard showsStrip, viewfinderFrameHeight > 0, let available = viewfinderSteadyHeight else { return 1 }
+        return min(1, max(0.5, (available - stripHeight) / viewfinderFrameHeight))
+    }
+
+    /// Titles set the rows apart in the wide layout, so they need less room of their own.
+    private var stripPadding: CGFloat { usesBottomControls ? 6 : 3 }
+
+    private var lensStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
-                ForEach(allFilters) { filter in
-                    let isSelected = selectedFilterName == filter.name
-                    let locked = filter.isLocked(for: premium)
-                    filterCard(filter: filter, isSelected: isSelected, locked: locked,
-                               previewImage: filmStockPreviews[filter.name]) {
-                        if locked {
-                            presentPaywall(.filter(filter.name))
-                        } else {
-                            withAnimation(.snappy) {
-                                selectedFilterName = isSelected ? nil : filter.name
-                            }
-                        }
-                    }
+                lensCard(nil)
+                    .modifier(StripEntrance(index: 0, isEnabled: usesBottomControls))
+                ForEach(Array(Lens.allCases.enumerated()), id: \.element) { index, lens in
+                    lensCard(lens)
+                        .modifier(StripEntrance(index: index + 1, isEnabled: usesBottomControls))
                 }
             }
             .padding(.horizontal, 20)
+            .padding(.vertical, stripPadding)
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .defaultScrollAnchor(usesBottomControls ? .center : .leading, for: .alignment)
+        .sensoryFeedback(.selection, trigger: selectedLens)
+        .task(id: selectedFilterName) {
+            guard let reference = Self.stripReference else { return }
+            let film = activeFilter?.effect
+            var previews = await FilmStockPreviews.renderLenses(film: film, from: reference)
+            if let film, let name = selectedFilterName {
+                previews[""] = await FilmStockPreviews.render([(name: name, effect: film)], from: reference)[name]
+            }
+            guard !Task.isCancelled else { return }
+            lensPreviews = previews
+        }
+    }
+
+    private static let stripReference: UIImage? = UIImage(named: "filter_reference").map {
+        $0.preparingThumbnail(of: CGSize(width: 180, height: 180)) ?? $0
+    }
+
+    private func lensCard(_ lens: Lens?) -> some View {
+        let isSelected = selectedLens == lens
+        let locked = lens?.isLocked(for: premium) ?? false
+        let name = lens?.name ?? NSLocalizedString("No lens", comment: "")
+        return Button {
+            // Locked lenses can be tried in the viewfinder, like locked films; the shutter asks to unlock.
+            if let lens, locked, !isSelected {
+                Analytics.track(.lockedFilterPreviewed, ["filter": lens.name])
+            }
+            withAnimation(.snappy) { selectedLens = lens }
+        } label: {
+            thumbnailCardLabel(name: name, color: lens?.color ?? .white, isSelected: isSelected, locked: locked,
+                               image: lensPreviews[lens?.name ?? ""])
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: name))
+        .accessibilityValue(Text(LocalizedStringKey(locked ? "Locked" : "")))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer {
+            Label { Text(verbatim: name) } icon: { Image(systemName: "camera.aperture") }
+        }
+    }
+
+    /// Formats, then frame colors, in one row so the viewfinder above keeps its size.
+    private var frameStrip: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .bottom, spacing: 10) {
+                HStack(spacing: 8) {
+                    ForEach(Array(FrameFormat.allCases.enumerated()), id: \.element) { index, format in
+                        frameFormatChip(format)
+                            .frame(width: 56)
+                            .modifier(StripEntrance(index: index, isEnabled: usesBottomControls))
+                    }
+                }
+                .sensoryFeedback(.selection, trigger: selectedFrameFormatRaw)
+
+                stripDivider
+                    .modifier(StripEntrance(index: FrameFormat.allCases.count, isEnabled: usesBottomControls))
+
+                packCards
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 20)
             .padding(.vertical, 6)
         }
+    }
+
+    // MARK: - Filter strip
+
+    private var filmStrip: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    originalFilmCard
+                        .modifier(StripEntrance(index: filmEntranceIndex(0), isEnabled: usesBottomControls))
+                    filmCards(filmFilters, startingAt: 1)
+                    stripDivider
+                    filmCards(instantFilters, startingAt: 1 + filmFilters.count)
+                    stripDivider
+                    filmCards(weirdFilters, startingAt: 1 + filmFilters.count + instantFilters.count)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 20)
+                .padding(.vertical, stripPadding)
+            }
+            .onAppear {
+                if let selectedFilterName { proxy.scrollTo(selectedFilterName, anchor: .center) }
+                showsNewFilmBadges = seenDropID < FilmDrops.latestDropID
+                seenDropID = FilmDrops.latestDropID
+            }
+        }
+        .sensoryFeedback(.selection, trigger: selectedFilterName)
+        .task {
+            guard filmStockPreviews.isEmpty, let reference = Self.stripReference else { return }
+            filmStockPreviews = await renderFilmStockPreviews(from: reference)
+        }
+    }
+
+    /// The row opens centred on the selected film, so the stagger starts at the first card on screen.
+    private func filmEntranceIndex(_ position: Int) -> Int {
+        let films = filmFilters + instantFilters + weirdFilters
+        let selected = films.firstIndex { $0.name == selectedFilterName }.map { $0 + 1 } ?? 0
+        let firstVisible = min(max(0, selected - 2), max(0, films.count - 4))
+        return position - firstVisible
+    }
+
+    private func filmCards(_ filters: [FilmFilter], startingAt start: Int) -> some View {
+        ForEach(Array(filters.enumerated()), id: \.element.id) { index, filter in
+            let isSelected = selectedFilterName == filter.name
+            let locked = filter.isLocked(for: premium)
+            filterCard(filter: filter, isSelected: isSelected, locked: locked,
+                       previewImage: filmStockPreviews[filter.name]) {
+                // Locked stocks can still be picked: the viewfinder previews them and the
+                // shutter asks to unlock, so people see the look before being asked to pay.
+                if locked && !isSelected {
+                    Analytics.track(.lockedFilterPreviewed, ["filter": filter.name])
+                }
+                withAnimation(.snappy) { selectedFilterName = isSelected ? nil : filter.name }
+            }
+            .modifier(StripEntrance(index: filmEntranceIndex(start + index), isEnabled: usesBottomControls))
+            .id(filter.name)
+        }
+    }
+
+    private var originalFilmCard: some View {
+        let isSelected = selectedFilterName == nil
+        return Button {
+            withAnimation(.snappy) { selectedFilterName = nil }
+        } label: {
+            thumbnailCardLabel(name: NSLocalizedString("Original", comment: ""), color: .white, isSelected: isSelected,
+                               locked: false, image: nil)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Original"))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer {
+            Label("Original", systemImage: "camera.filters")
+        }
+    }
+
+    private var stripDivider: some View {
+        Capsule()
+            .fill(.white.opacity(0.25))
+            .frame(width: 1, height: 44)
+            .frame(maxHeight: .infinity)
     }
 
     // MARK: - Frame format row
@@ -877,40 +1082,46 @@ struct ContentView: View {
     private var colorStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
-                ForEach(polaPackColors) { pack in
-                    let isSelected = selectedPackName == pack.name
-                    let locked = pack.isLocked(for: premium)
-                    packCard(pack: pack, isSelected: isSelected, locked: locked) {
-                        if locked {
-                            presentPaywall(.feature(.frameColors))
-                        } else {
-                            withAnimation(.snappy) {
-                                selectedPackName = isSelected ? nil : pack.name
-                            }
-                        }
-                    }
-                }
+                packCards
             }
             .padding(.horizontal, 20)
-            .padding(.vertical, 6)
+            .padding(.vertical, stripPadding)
         }
     }
 
-    private func packCard(pack: PolaPackColor, isSelected: Bool, locked: Bool = false, onTap: @escaping () -> Void) -> some View {
+    @ViewBuilder
+    private var packCards: some View {
+        packCard(name: NSLocalizedString("White", comment: "Frame color"), color: .white, isFree: true,
+                 isSelected: selectedPackName == nil) {
+            withAnimation(.snappy) { selectedPackName = nil }
+        }
+        .modifier(StripEntrance(index: FrameFormat.allCases.count + 1, isEnabled: usesBottomControls))
+        ForEach(Array(polaPackColors.enumerated()), id: \.element.id) { index, pack in
+            let isSelected = selectedPackName == pack.name
+            let locked = pack.isLocked(for: premium)
+            packCard(name: pack.name, color: pack.color, isFree: pack.isFree, isSelected: isSelected, locked: locked) {
+                if locked {
+                    presentPaywall(.feature(.frameColors))
+                } else {
+                    withAnimation(.snappy) {
+                        selectedPackName = isSelected ? nil : pack.name
+                    }
+                }
+            }
+            .modifier(StripEntrance(index: FrameFormat.allCases.count + 2 + index, isEnabled: usesBottomControls))
+        }
+    }
+
+    private func packCard(name: String, color: Color, isFree: Bool, isSelected: Bool, locked: Bool = false,
+                          onTap: @escaping () -> Void) -> some View {
         Button(action: onTap) {
             VStack(spacing: 5) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(isSelected ? pack.color.opacity(0.3) : Color.white.opacity(0.12))
-
-                    Circle()
-                        .fill(pack.color)
-                        .frame(width: 30, height: 30)
-                        .shadow(color: pack.color.opacity(0.5), radius: 4, x: 0, y: 2)
+                    color
 
                     if locked {
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(.black.opacity(0.5))
+                        // Lighter than on films, whose look survives more dimming than a flat color.
+                        Color.black.opacity(0.3)
                         Image(systemName: "lock.fill")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.9))
@@ -918,15 +1129,22 @@ struct ContentView: View {
                 }
                 .frame(width: 60, height: 60)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(isSelected ? pack.color : Color.clear, lineWidth: 1.5)
-                )
+                .overlay {
+                    if isSelected {
+                        // The black gap keeps the ring visible around a yellow or white square.
+                        RoundedRectangle(cornerRadius: 12).strokeBorder(.black, lineWidth: 4)
+                        RoundedRectangle(cornerRadius: 12).strokeBorder(.yellow, lineWidth: 2)
+                    }
+                }
                 .overlay(alignment: .topTrailing) {
-                    if isSelected { SelectionCheckmark() }
+                    if isSelected {
+                        SelectionCheckmark()
+                            .shadow(color: .black.opacity(0.4), radius: 1.5)
+                            .padding(2)
+                    }
                 }
 
-                Text(pack.name)
+                Text(name)
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(locked ? .white.opacity(dimmedTextOpacity) : .white)
                     .lineLimit(1)
@@ -934,59 +1152,20 @@ struct ContentView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: pack.name))
-        .accessibilityValue(Text(LocalizedStringKey(locked ? "Locked" : pack.isFree ? "Free" : "")))
+        .accessibilityLabel(Text(verbatim: name))
+        .accessibilityValue(Text(LocalizedStringKey(locked ? "Locked" : isFree ? "Free" : "")))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityShowsLargeContentViewer {
-            Label { Text(verbatim: pack.name) } icon: { Image(systemName: "circle.fill") }
+            Label { Text(verbatim: name) } icon: { Image(systemName: "circle.fill") }
         }
     }
 
     private func filterCard(filter: FilmFilter, isSelected: Bool, locked: Bool = false,
                             previewImage: UIImage? = nil, onTap: @escaping () -> Void) -> some View {
         Button(action: onTap) {
-            VStack(spacing: 5) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(isSelected ? filter.color.opacity(0.3) : Color.white.opacity(0.12))
-
-                    if let previewImage {
-                        Image(uiImage: previewImage)
-                            .resizable()
-                            .scaledToFill()
-                    } else if let imageName = filter.imageName {
-                        Image(imageName)
-                            .resizable()
-                            .scaledToFill()
-                    } else {
-                        Circle()
-                            .fill(filter.color)
-                            .frame(width: 22, height: 22)
-                    }
-
-                    if locked {
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(.black.opacity(0.5))
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.9))
-                    }
-                }
-                .frame(width: 60, height: 60)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(isSelected ? filter.color : Color.clear, lineWidth: 1.5)
-                )
-                .overlay(alignment: .topTrailing) {
-                    if isSelected { SelectionCheckmark() }
-                }
-
-                Text(filter.name)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(locked ? .white.opacity(dimmedTextOpacity) : .white)
-                    .lineLimit(1)
-            }
+            thumbnailCardLabel(name: filter.name, color: filter.color, isSelected: isSelected, locked: locked,
+                               image: previewImage,
+                               showsNewBadge: showsNewFilmBadges && filter.isNew)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -995,6 +1174,48 @@ struct ContentView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityShowsLargeContentViewer {
             Label { Text(verbatim: filter.name) } icon: { Image(systemName: "camera.filters") }
+        }
+    }
+
+    /// Shows the plain sample photo until `image` has been rendered.
+    private func thumbnailCardLabel(name: String, color: Color, isSelected: Bool, locked: Bool,
+                                    image: UIImage?, showsNewBadge: Bool = false) -> some View {
+        VStack(spacing: 5) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(isSelected ? color.opacity(0.3) : Color.white.opacity(0.12))
+
+                if let image = image ?? Self.stripReference {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                }
+
+                if locked {
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(.black.opacity(0.5))
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.9))
+                }
+            }
+            .frame(width: 60, height: 60)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(isSelected ? color : Color.clear, lineWidth: 1.5)
+            )
+            .overlay(alignment: .topTrailing) {
+                if isSelected { SelectionCheckmark() }
+            }
+            .overlay(alignment: .bottom) {
+                if showsNewBadge { NewBadge().padding(.bottom, 4) }
+            }
+
+            Text(name)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(locked ? .white.opacity(dimmedTextOpacity) : .white)
+                .lineLimit(1)
         }
     }
 
@@ -1093,118 +1314,79 @@ struct ContentView: View {
     }
 
     private var filmButton: some View {
-        let isActive = selectedFilterName != nil || selectedLens != nil
-        return Button {
-            showFiltersSheet = true
-        } label: {
-            VStack(spacing: 4) {
-                ZStack {
-                    Circle()
-                        .fill(isActive ? Color.white.opacity(0.28) : Color.white.opacity(0.12))
-                        .frame(width: 52, height: 52)
-                    Image(systemName: "camera.filters")
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(isActive ? .white : .white.opacity(dimmedTextOpacity))
-                        .scaleEffect(isActive ? 1.08 : 1.0)
-                }
-                .overlay(alignment: .topTrailing) {
-                    if seenDropID < FilmDrops.latestDropID {
-                        Circle()
-                            .fill(Color(red: 1.0, green: 0.8, blue: 0.3))
-                            .frame(width: 10, height: 10)
-                            .overlay(Circle().strokeBorder(.black, lineWidth: 1.5))
-                            .offset(x: -2, y: 2)
-                    }
-                }
-                Text("FILM")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(isActive ? .white : .white.opacity(dimmedTextOpacity))
-            }
-        }
-        .buttonStyle(.plain)
-        .matchedTransitionSource(id: "filtersSheet", in: sheetZoom)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Filters"))
-        .accessibilityValue(Text(verbatim: [
-            selectedFilterName ?? NSLocalizedString("Original", comment: ""),
-            selectedLens?.name,
-            seenDropID < FilmDrops.latestDropID ? NSLocalizedString("New film stocks", comment: "") : nil,
-        ].compactMap { $0 }.joined(separator: ", ")))
-        .accessibilityShowsLargeContentViewer {
-            Label("Filters", systemImage: "camera.filters")
-        }
+        let hasNewFilms = seenDropID < FilmDrops.latestDropID
+        return stripToggleButton(icon: "camera.filters", label: "FILM", strip: .films,
+                                 isCustomized: selectedFilterName != nil, showsDot: hasNewFilms,
+                                 value: [
+                                     selectedFilterName ?? NSLocalizedString("Original", comment: ""),
+                                     hasNewFilms ? NSLocalizedString("New film stocks", comment: "") : nil,
+                                 ].compactMap { $0 }.joined(separator: ", "))
     }
 
-    private func stripToggleButton(icon: String, label: String, strip: ActiveStrip) -> some View {
-        let isActive = activeStrip == strip
+    private var lensButton: some View {
+        stripToggleButton(icon: "camera.aperture", label: "Lens", strip: .lenses, isCustomized: selectedLens != nil,
+                          value: selectedLens?.name ?? NSLocalizedString("No lens", comment: ""))
+    }
+
+    private var frameButton: some View {
+        stripToggleButton(icon: "photo.artframe", label: "Frame", strip: .frames,
+                          isCustomized: selectedPackName != nil || activeFrameFormat != .classic,
+                          value: [NSLocalizedString(activeFrameFormat.displayName, comment: ""), selectedPackName]
+                              .compactMap { $0 }.joined(separator: ", "))
+    }
+
+    /// `isCustomized` lights the button up while a film, lens or frame is in use.
+    private func stripToggleButton(icon: String, label: LocalizedStringKey, strip: ActiveStrip,
+                                   isCustomized: Bool, showsDot: Bool = false, value: String) -> some View {
+        let isOpen = activeStrip == strip
+        let isActive = isOpen || isCustomized
         return Button {
-            withAnimation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.2)) {
-                activeStrip = activeStrip == strip ? .none : strip
-            }
+            activeStrip = isOpen ? .none : strip
         } label: {
             VStack(spacing: 4) {
-                ZStack {
-                    Circle()
-                        .fill(isActive ? Color.white.opacity(0.28) : Color.white.opacity(0.12))
-                        .frame(width: 52, height: 52)
-                    Image(systemName: icon)
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(isActive ? .white : .white.opacity(dimmedTextOpacity))
-                        .scaleEffect(isActive ? 1.08 : 1.0)
-                }
-                Text(LocalizedStringKey(label))
+                Image(systemName: icon)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(isOpen ? .black : isActive ? .white : .white.opacity(dimmedTextOpacity))
+                    .frame(width: 46, height: 46)
+                    .background(isOpen ? Color.yellow : .white.opacity(isActive ? 0.28 : 0.12), in: Circle())
+                    .overlay(alignment: .topTrailing) {
+                        if showsDot {
+                            Circle()
+                                .fill(Color(red: 1.0, green: 0.8, blue: 0.3))
+                                .frame(width: 10, height: 10)
+                                .overlay(Circle().strokeBorder(.black, lineWidth: 1.5))
+                                .offset(x: -2, y: 2)
+                        }
+                    }
+                Text(label)
+                    .textCase(.uppercase)
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(isActive ? .white : .white.opacity(dimmedTextOpacity))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
+            .frame(width: 52)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: isOpen)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(LocalizedStringKey(label)))
-        .accessibilityAddTraits(isActive ? .isSelected : [])
+        .accessibilityLabel(Text(label))
+        .accessibilityValue(Text(verbatim: value))
+        .accessibilityAddTraits(isOpen ? .isSelected : [])
         .accessibilityShowsLargeContentViewer {
-            Label(LocalizedStringKey(label), systemImage: icon)
+            Label(label, systemImage: icon)
         }
     }
 
     // MARK: - Zoom controls
 
     private var zoomControlRow: some View {
-        HStack(spacing: 6) {
-            ForEach(cameraManager.availableZoomOptions) { option in
-                let isSelected = selectedZoomOption == option
-                Button {
-                    cameraManager.switchZoom(to: option)
-                } label: {
-                    Text(verbatim: zoomLabel(for: option, isSelected: isSelected))
-                        .monospacedDigit()
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(isSelected ? .black : .white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background {
-                            if isSelected {
-                                Capsule()
-                                    .fill(Color.yellow)
-                                    .matchedGeometryEffect(id: "zoomSelector", in: zoomNamespace)
-                            }
-                        }
-                        // 44 pt to tap without changing how the chip looks.
-                        .padding(.vertical, 9)
-                        .contentShape(Rectangle())
-                        .padding(.vertical, -9)
-                }
-                .accessibilityLabel(Text(verbatim: String(
-                    format: NSLocalizedString("Zoom %@ times", comment: "Zoom chip, e.g. Zoom 0.5 times"),
-                    zoomLabel(for: option, isSelected: isSelected).replacingOccurrences(of: "x", with: "")
-                )))
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-                .accessibilityShowsLargeContentViewer()
-            }
-        }
-        .animation(.spring(duration: 0.35, bounce: 0.2), value: cameraManager.currentZoomFactor)
-        .sensoryFeedback(.selection, trigger: selectedZoomOption?.factor)
-        .disabled(isZoomLocked)
-        .opacity(isZoomLocked ? 0.4 : 1.0)
+        ZoomSelectorView(options: cameraManager.availableZoomOptions, factor: cameraManager.currentZoomFactor,
+                         onSelect: { cameraManager.switchZoom(to: $0) },
+                         onDrag: { cameraManager.setZoom(factor: $0) })
+            .disabled(isZoomLocked)
+            .opacity(isZoomLocked ? 0.4 : 1.0)
     }
 
     // MARK: - Bottom row
@@ -1261,7 +1443,9 @@ struct ContentView: View {
         // and a note replaces the option rows while it's up.
         let stacked = axis == .vertical
         let showsNote = showCaptionInput || showLocationPrompt
-        return VStack(spacing: 14) {
+        // Beside the viewfinder four titled rows only just fit above the shutter.
+        let spacing: CGFloat = stacked ? 14 : 8
+        return VStack(spacing: spacing) {
             ZStack {
                 if isPrinting {
                     GeometryReader { geo in
@@ -1269,7 +1453,7 @@ struct ContentView: View {
                     }
                     .clipped()
                 } else {
-                    VStack(spacing: 14) {
+                    VStack(spacing: spacing) {
                         // Notes sit at the top so the caption field stays above the keyboard.
                         if showLocationPrompt && !showCaptionInput {
                             locationPromptCard
@@ -1285,21 +1469,24 @@ struct ContentView: View {
                         if stacked {
                             if !showsNote {
                                 // The pane is wide here, so shape and color share a row.
-                                HStack(spacing: 8) {
-                                    frameFormatRow
-                                        .frame(width: 280)
-                                    colorStrip
-                                        .modifier(EdgeFade())
+                                HStack(alignment: .top, spacing: 8) {
+                                    optionSection("Format") { frameFormatRow.padding(.horizontal, 20) }
+                                        .frame(width: 310)
+                                    optionSection("Color") { colorStrip.modifier(EdgeFade()) }
                                 }
-                                filterStrip
-                                    .modifier(EdgeFade())
+                                HStack(alignment: .top, spacing: 8) {
+                                    optionSection("Lens") { lensStrip.modifier(EdgeFade()) }
+                                        .frame(width: 310)
+                                    optionSection("Film") { filmStrip.modifier(EdgeFade()) }
+                                }
                             }
                         } else {
-                            frameFormatRow
-                            colorStrip
-                                .modifier(EdgeFade())
-                            filterStrip
-                                .modifier(EdgeFade())
+                            VStack(spacing: 6) {
+                                optionSection("Format") { frameFormatRow.padding(.horizontal, 20) }
+                                optionSection("Color") { colorStrip.modifier(EdgeFade()) }
+                                optionSection("Lens") { lensStrip.modifier(EdgeFade()) }
+                                optionSection("Film") { filmStrip.modifier(EdgeFade()) }
+                            }
                         }
 
                         // Zoom is locked while the first exposure is held, so the balance takes its place.
@@ -1326,8 +1513,9 @@ struct ContentView: View {
                     libraryButton
                         .frame(maxWidth: .infinity)
                     shutterRow
-                    filmButton
-                        .frame(maxWidth: .infinity)
+                    // Films are always on show above; this keeps the shutter centred.
+                    Color.clear
+                        .frame(maxWidth: .infinity, maxHeight: 1)
                 }
                 .frame(maxWidth: 440)
                 // The full-screen print blocks the shutter on phones; here it stays visible, so pause it.
@@ -1343,12 +1531,19 @@ struct ContentView: View {
         .animation(.spring(duration: 0.4, bounce: 0.1), value: showCaptionInput)
         .animation(.spring(duration: 0.4, bounce: 0.1), value: showLocationPrompt)
         .animation(.easeInOut(duration: 0.2), value: isPrinting)
-        .task {
-            guard filmStockPreviews.isEmpty,
-                  let reference = UIImage(named: "filter_reference") else { return }
-            let thumbnail = reference.preparingThumbnail(of: CGSize(width: 120, height: 120)) ?? reference
-            filmStockPreviews = await renderFilmStockPreviews(from: thumbnail)
+    }
+
+    /// A titled row of the wide layout, where every option is on show at once.
+    private func optionSection(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white.opacity(dimmedTextOpacity))
+                .padding(.horizontal, 20)
+                .accessibilityAddTraits(.isHeader)
+            content()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var isPrinting: Bool {
@@ -1362,7 +1557,7 @@ struct ContentView: View {
             PolaroidPrintAnimationView(
                 entry: entry,
                 captionEnabled: captionPromptEnabled,
-                polaroidWidth: height.map(Self.polaroidWidth(fitting:)) ?? 220,
+                polaroidWidth: height.map { Self.polaroidWidth(fitting: $0) } ?? 220,
                 onComplete: {
                     printingEntry = nil
                     isShutterFocused = true
@@ -1389,12 +1584,21 @@ struct ContentView: View {
 
     private var bottomRow: some View {
         VStack(spacing: 0) {
-            shutterRow
-                .padding(.top, 14)
-                .padding(.bottom, 14)
+            HStack(spacing: 0) {
+                lensButton
+                Spacer()
+                shutterRow
+                Spacer()
+                frameButton
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 6)
+            .padding(.bottom, 2)
 
             HStack(spacing: 0) {
                 libraryButton
+                    // Centred under the lens button.
+                    .frame(width: 52)
                     .frame(width: 72, alignment: .leading)
 
                 modePicker
@@ -1406,7 +1610,7 @@ struct ContentView: View {
                     .frame(width: 72, alignment: .trailing)
             }
             .padding(.horizontal, 20)
-            .padding(.vertical, 10)
+            .padding(.bottom, 8)
         }
         .background(.black)
         .frame(maxWidth: .infinity)
@@ -1827,15 +2031,68 @@ struct ContentView: View {
 
     // MARK: - Flip animation
 
+    /// The viewfinder turns over like a card: the old camera on one side, the new one on the other.
+    /// The cameras switch while it is edge-on, and a blurred still fills in until the new one is ready.
     private func flipCameraWithAnimation() {
-        withAnimation(.easeIn(duration: 0.15)) {
-            cameraBlurRadius = 20
-        } completion: {
-            cameraManager.flipCamera()
-            withAnimation(.easeOut(duration: 0.3)) {
+        guard !isFlippingCamera else { return }
+        isFlippingCamera = true
+        let isTurningToFront = cameraManager.currentPosition == .back
+        Task {
+            async let still = cameraManager.viewfinderStill()
+            withAnimation(.easeIn(duration: 0.2)) {
+                cameraBlurRadius = 16
+                cameraTurn = 90
+            }
+            // Just before it is edge-on, so the turn carries on without stopping there.
+            try? await Task.sleep(for: .milliseconds(150))
+            cameraCover = CameraCover(image: await still)
+            withAnimation(.spring(duration: 0.45, bounce: 0.2)) {
+                cameraTurn = isTurningToFront ? 180 : 0
+            }
+            await cameraManager.flipCamera()
+            withAnimation(.easeOut(duration: 0.35)) {
+                cameraCover = nil
                 cameraBlurRadius = 0
             }
+            isFlippingCamera = false
         }
+    }
+}
+
+/// The last picture of the camera being switched off.
+private struct CameraCover: View {
+    let image: UIImage?
+
+    var body: some View {
+        Color(white: 0.12)
+            .overlay {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                }
+            }
+            .clipped()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Turns the viewfinder around its vertical axis. Past 90° its other side faces the front, so the
+/// picture is never seen reversed.
+private struct CameraTurn: ViewModifier, Animatable {
+    var angle: Double
+
+    var animatableData: Double {
+        get { angle }
+        set { angle = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let shown = angle.remainder(dividingBy: 180)
+        content
+            .scaleEffect(1 - 0.1 * abs(sin(shown * .pi / 180)))
+            .rotation3DEffect(.degrees(shown), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
     }
 }
 
@@ -1865,29 +2122,40 @@ private struct DoubleExposureGhost: View {
     }
 }
 
-/// Dims the parts of the 3:4 viewfinder that the selected film format will crop away.
-private struct FrameFormatGuide: View {
-    let imageAspect: CGFloat
+/// The visible part of the 3:4 viewfinder: what the selected film format keeps, with rounded corners.
+private struct ViewfinderWindow: Shape {
+    static let margin: CGFloat = 12
+    static let cornerRadius: CGFloat = 28
 
-    var body: some View {
-        GeometryReader { geo in
-            let full = geo.size
-            let window: CGSize = full.width / full.height < imageAspect
-                ? CGSize(width: full.width, height: full.width / imageAspect)
-                : CGSize(width: full.height * imageAspect, height: full.height)
-            let rect = CGRect(x: (full.width - window.width) / 2, y: (full.height - window.height) / 2,
-                              width: window.width, height: window.height)
-            Path { p in
-                p.addRect(CGRect(origin: .zero, size: full))
-                p.addRect(rect)
-            }
-            .fill(.black.opacity(0.55), style: FillStyle(eoFill: true))
-            Rectangle()
-                .strokeBorder(.white.opacity(0.6), lineWidth: 1)
-                .frame(width: rect.width, height: rect.height)
-                .position(x: rect.midX, y: rect.midY)
-        }
-        .allowsHitTesting(false)
+    /// Width / height of the print's photo area.
+    var aspect: CGFloat
+
+    var animatableData: CGFloat {
+        get { aspect }
+        set { aspect = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let width = min(rect.width, rect.height * aspect)
+        let height = min(rect.height, rect.width / aspect)
+        let window = CGRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height)
+        return RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous).path(in: window)
+    }
+}
+
+/// The viewfinder comes up like an instant photo: pale and soft first, then clear.
+private struct ViewfinderDevelop: ViewModifier {
+    let isDeveloped: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .blur(radius: isDeveloped || reduceMotion ? 0 : 24)
+            .saturation(isDeveloped || reduceMotion ? 1 : 0.1)
+            .brightness(isDeveloped || reduceMotion ? 0 : 0.15)
+            .animation(.easeOut(duration: 0.9), value: isDeveloped)
+            .opacity(isDeveloped ? 1 : 0)
+            .animation(.easeOut(duration: 0.35), value: isDeveloped)
     }
 }
 
@@ -1911,57 +2179,17 @@ private struct ProcessingTimeLapseOverlay: View {
 }
 
 private struct TimeLapseSettingsView: View {
-    @Binding var interval: Double
-    @Binding var duration: Double
-    @Binding var saveAsVideo: Bool
     @Environment(\.dismiss) private var dismiss
-
-    private var totalPhotos: Int { max(1, Int(duration / interval)) }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Interval") {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(verbatim: String(format: NSLocalizedString("Between photos: %d s", comment: ""), Int(interval)))
-                            .font(.subheadline)
-                        Slider(value: $interval, in: 1...60, step: 1)
-                    }
-                    .padding(.vertical, 4)
-                }
-                Section("Duration") {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(verbatim: String(format: NSLocalizedString("Total duration: %d s", comment: ""), Int(duration)))
-                            .font(.subheadline)
-                        Slider(value: $duration, in: 10...3600, step: 10)
-                    }
-                    .padding(.vertical, 4)
-                }
-                Section("Output") {
-                    Toggle(isOn: $saveAsVideo) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Save as a video print")
-                            Text(verbatim: saveAsVideo
-                                 ? NSLocalizedString("All frames combined into one video", comment: "")
-                                 : String(format: NSLocalizedString("%d separate photo prints", comment: ""), totalPhotos))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+            TimeLapseSettingsForm()
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Done") { dismiss() }
+                            .fontWeight(.semibold)
                     }
                 }
-                Section {
-                    Text(verbatim: String(format: NSLocalizedString("Total frames: %d", comment: ""), totalPhotos))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .navigationTitle("Time Lapse")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
-                        .fontWeight(.semibold)
-                }
-            }
         }
     }
 }
@@ -2012,6 +2240,29 @@ private extension View {
             .frame(width: panes?.axis == .horizontal ? panes?.viewfinder : nil,
                    height: panes?.axis == .vertical ? panes?.viewfinder : nil)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: panes == nil ? .center : .topLeading)
+    }
+}
+
+/// Brings the cards of a freshly opened row in one after another.
+private struct StripEntrance: ViewModifier {
+    /// Place among the cards on screen; cards further along share the last one's delay.
+    let index: Int
+    let isEnabled: Bool
+    @State private var hasEntered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        let isIn = hasEntered || !isEnabled
+        content
+            .scaleEffect(isIn || reduceMotion ? 1 : 0.8, anchor: .bottom)
+            .offset(y: isIn || reduceMotion ? 0 : 28)
+            .opacity(isIn ? 1 : 0)
+            .onAppear {
+                let delay = reduceMotion ? 0 : Double(min(max(index, 0), 7)) * 0.035
+                withAnimation(.spring(duration: 0.4, bounce: reduceMotion ? 0 : 0.3).delay(delay)) {
+                    hasEntered = true
+                }
+            }
     }
 }
 

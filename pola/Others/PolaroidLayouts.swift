@@ -52,8 +52,7 @@ private func blurredBackground(from image: UIImage, size: CGSize) -> UIImage? {
 /// Lays polaroids out 3×3 per A4 page with light cut marks, ready to print at home.
 /// Returns the URL of a temporary PDF.
 @MainActor
-func renderPolaroidPrintSheet(_ entries: [PolaroidEntry]) -> URL? {
-    guard !entries.isEmpty else { return nil }
+func renderPolaroidPrintSheet(_ entries: some Sequence<PolaroidEntry>) -> URL? {
     // A4 in PostScript points
     let page = CGRect(x: 0, y: 0, width: 595.2, height: 841.8)
     let columns = 3, rows = 3

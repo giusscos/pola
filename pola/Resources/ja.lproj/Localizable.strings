@@ -6,7 +6,6 @@
 "All features unlocked" = "すべての機能が使えます";
 "Unlock Poly Premium" = "Poly プレミアムを解除";
 "Camera" = "カメラ";
-"Default Filter" = "デフォルトのフィルム";
 "None" = "なし";
 "Video" = "ビデオ";
 "Record audio" = "音声を録音";
@@ -21,14 +20,10 @@
 "Prints" = "プリント";
 "Caption Font" = "キャプションのフォント";
 "Font Weight" = "フォントの太さ";
-"Caption prompt after photo" = "撮影後にキャプションを入力";
 "iCloud" = "iCloud";
-"Sync with iCloud" = "iCloudと同期";
-"Privacy" = "プライバシー";
 "Privacy Policy" = "プライバシーポリシー";
 "Terms of Use" = "利用規約";
 "App" = "アプリ";
-"Feedback" = "フィードバック";
 "Show Onboarding" = "紹介画面を表示";
 
 /* Camera / ContentView */
@@ -42,8 +37,6 @@
 "VIDEO" = "ビデオ";
 "PHOTO" = "写真";
 "TIME LAPSE" = "タイムラプス";
-"Interval" = "間隔";
-"Duration" = "長さ";
 "Output" = "出力";
 
 /* Library */
@@ -77,13 +70,12 @@
 /* Onboarding */
 "Get Started" = "はじめる";
 "Continue" = "続ける";
-"Poly." = "Poly.";
 "Authentic instant photos,\ndirect from your camera." = "本物のインスタント写真を、\nあなたのカメラから。";
 "Camera\nAccess" = "カメラへの\nアクセス";
 
 /* Paywall */
 "Caption Style" = "キャプションのスタイル";
-"6 fonts × 4 weights" = "6フォント × 4ウェイト";
+"6 fonts, for all prints or just one" = "6種類のフォントを、全体または1枚だけに";
 "Clean Exports" = "ロゴなしで書き出し";
 "Poly Premium" = "Poly プレミアム";
 "Unlock the full experience" = "すべての機能を楽しもう";
@@ -103,15 +95,10 @@
 "Apply" = "変更";
 
 /* Dynamic format strings */
-"Interval: %d s between shots" = "間隔：撮影ごとに%d秒";
-"Duration: %@" = "長さ：%@";
 "%d separate photo prints" = "%d枚の写真プリント";
 "Total frames: %d" = "合計フレーム数：%d";
-"Between photos: %d s" = "撮影間隔：%d秒";
-"Total duration: %d s" = "合計時間：%d秒";
 
 /* Conversion & premium experience */
-"Show app logo on exports" = "書き出しにアプリのロゴを表示";
 "Manage Subscription" = "サブスクリプションを管理";
 "Upgrade to Lifetime" = "買い切りにアップグレード";
 "After upgrading to Lifetime, cancel your subscription in Manage Subscription so you aren't charged again." = "買い切りにアップグレードしたら、再度請求されないように「サブスクリプションを管理」から解約してください。";
@@ -139,7 +126,6 @@
 "Custom color" = "カスタムカラー";
 "Share as Story" = "ストーリーズで共有";
 "%d FILM STOCKS" = "%d種類のフィルム";
-"Shoot on\nreal film looks" = "本物のフィルムの\n風合いで撮ろう";
 "From warm golden tones to infrared and VHS horror. Pick a stock, press the shutter and watch your print develop." = "温かいゴールドのトーンから、赤外線やVHSホラーまで。フィルムを選んでシャッターを押せば、プリントが現像されていきます。";
 "%d Film Stocks" = "%d種類のフィルム";
 "Colored Frames" = "カラーフレーム";
@@ -197,10 +183,8 @@
 
 /* Previously unlocalized UI, fonts & accessibility */
 "Mirror front camera" = "前面カメラを反転";
-"When enabled, the selfie camera preview and captures appear like a mirror." = "オンにすると、セルフィーのプレビューと写真が鏡のように表示されます。";
 "Print animation" = "プリントのアニメーション";
 "Your prints sync automatically via iCloud. You can manage iCloud access in Settings > Apple Account > iCloud." = "プリントはiCloudで自動的に同期されます。iCloudへのアクセスは「設定」>「Appleアカウント」>「iCloud」で管理できます。";
-"Rate the App" = "アプリを評価";
 "Filters" = "フィルム";
 "Original" = "オリジナル";
 "Processing time lapse…" = "タイムラプスを処理中…";
@@ -208,13 +192,12 @@
 "Oldest First" = "古い順";
 "No Results" = "結果なし";
 "No photos matching \"%@\"" = "「%@」に一致する写真はありません";
-"Search captions…" = "キャプションを検索…";
 "Loop" = "ループ";
 "Play Once" = "1回再生";
 "Color" = "カラー";
 "Film stocks, formats, widget & more" = "フィルム、フォーマット、ウィジェットなど";
 "Poly needs your camera to shoot photos, videos and time lapses that develop like instant film." = "Polyはインスタントフィルムのように現像される写真、ビデオ、タイムラプスを撮るためにカメラを使います。";
-"Classic Film and Weird Film packs" = "クラシックフィルムとウィアードフィルムのパック";
+"Classic, Instant and Weird Film packs" = "クラシック、インスタント、ウィアードの各フィルムパック";
 "1 day" = "1日";
 "1 month" = "1か月";
 "1 year" = "1年";
@@ -244,6 +227,9 @@
 /* Lenses */
 "Lens" = "レンズ";
 "No lens" = "レンズなし";
+"%d Lenses" = "%d種類のレンズ";
+"Grain, soft corners and light leaks" = "粒子、やわらかな周辺、光漏れ";
+"White" = "ホワイト";
 "Grain and vintage optics, stacked on top of any film." = "粒子感とヴィンテージレンズを、どのフィルムにも重ねられます。";
 "All" = "すべて";
 "Add a caption..." = "キャプションを追加...";
@@ -345,13 +331,63 @@
 "%@ free, then %@." = "%@無料、その後%@。";
 "Page %d of %d" = "%2$dページ中%1$dページ";
 
-/* What's New 1.0.9 */
-"4 new film stocks" = "4種類の新しいフィルム";
-"GLÖD night film with a red glow, faded FÖRN, TINN tintype and PRIKK newsprint dots." = "赤いにじみの夜用フィルムGLÖD、色あせたFÖRN、ティンタイプ風のTINN、新聞の網点のようなPRIKK。";
-"Give the photos you already have a film stock and a frame, and watch them develop." = "手持ちの写真にフィルムとフレームを付けて、現像される様子を楽しめます。";
-"A faster camera" = "もっと速いカメラ";
-"Tap to focus, pinch to zoom, flash, and the volume buttons take the shot." = "タップでピント合わせ、ピンチでズーム、フラッシュ、音量ボタンでシャッター。";
-"A tidier library" = "整理しやすいライブラリ";
-"Favorites, months, a filter for videos and time lapses, and Undo after deleting." = "お気に入り、月ごとの表示、ビデオとタイムラプスの絞り込み、削除の取り消し。";
-"Sharper shared prints" = "より鮮明な共有プリント";
-"Prints you save or share are three times the resolution." = "保存・共有するプリントの解像度が3倍になりました。";
+/* Selection */
+"Select All" = "すべて選択";
+"Deselect All" = "選択を解除";
+"1 selected" = "1項目を選択中";
+"%d selected" = "%d項目を選択中";
+
+/* Library filters, caption style and photo view */
+"Search captions, films, dates" = "キャプション、フィルム、日付を検索";
+"Caption Size" = "キャプションのサイズ";
+"Use Library Style" = "ライブラリのスタイルを使用";
+"Font and size change this print only." = "フォントとサイズはこのプリントだけに適用されます。";
+"Play" = "再生";
+"Pause" = "一時停止";
+"Caption" = "キャプション";
+
+/* Settings, What's New 1.0.12 and App Store reviews */
+"Default film" = "デフォルトのフィルム";
+"Loaded when you open the app" = "アプリを開いたときに装填されます";
+"Use as Default" = "デフォルトに設定";
+"Selfies look the way you see yourself in a mirror" = "自撮りが鏡で見たとおりに写ります";
+"Sound in videos" = "動画の音声";
+"Watch each photo slide out of the camera" = "写真がカメラから出てくる様子を表示";
+"Ask for a caption" = "キャプションを入力";
+"Right after each photo" = "撮影のすぐあと";
+"Printed in the corner of the photo" = "写真の隅に印字されます";
+"Poly logo" = "Polyのロゴ";
+"Remove the Poly logo" = "Polyのロゴを外す";
+"On prints you save or share" = "保存または共有するプリントに表示";
+"You can also pinch in the library" = "ライブラリでピンチしても変更できます";
+"Your prints on the Home Screen" = "ホーム画面にプリントを表示";
+"Your prints are only on this device. Sign in to iCloud in the Settings app to sync them." = "プリントはこのデバイスにのみ保存されています。同期するには「設定」アプリでiCloudにサインインしてください。";
+"Write a Review" = "レビューを書く";
+"Send Feedback" = "フィードバックを送信";
+"Help & About" = "ヘルプと情報";
+"Take a photo every" = "撮影間隔";
+"Stop after" = "終了までの時間";
+"Font" = "フォント";
+"A day to remember" = "忘れられない日";
+"Handwriting comes in one weight." = "手書きフォントの太さは1種類です。";
+"To change a single print, open it in the library and tap Edit." = "1枚だけ変更するには、ライブラリで開いて「編集」をタップします。";
+"See the film before you shoot" = "撮る前にフィルムを確認";
+"The viewfinder shows your film, lens and frame live." = "ファインダーにフィルム、レンズ、フレームがリアルタイムで表示されます。";
+"Everything by the shutter" = "すべてシャッターのそばに";
+"Lens, frame and film sit in one row, and you can drag the zoom control." = "レンズ、フレーム、フィルムが1列に並び、ズームはドラッグで調整できます。";
+"A faster library" = "より速いライブラリ";
+"Search and filter your prints, and drag with two fingers to select many at once." = "プリントの検索と絞り込みに対応。2本指でドラッグするとまとめて選択できます。";
+"A new photo view" = "新しい写真表示";
+"Browse your prints from the strip below, and tap one to hide everything else." = "下のサムネールでプリントを切り替え、タップするとほかの表示が隠れます。";
+"A style for each caption" = "キャプションごとのスタイル";
+"Pick the font, weight and size for a single print." = "プリント1枚ごとにフォント、太さ、サイズを選べます。";
+"What people say" = "みんなの声";
+"Reviews from the App Store. What do you think of Poly?" = "App Storeのレビューです。Polyはいかがですか?";
+"5 out of 5 stars" = "5つ星中5つ";
+"Translated" = "翻訳";
+"review.steelad6.title" = "最高の代わり";
+"review.steelad6.text" = "普段はフィルムで撮っていますが、カメラを持っていないときはこのアプリを使うのが大好きです!シンプルなのに必要なものが全部そろっています🎞️";
+"review.Hadn31.title" = "素晴らしいアプリ";
+"review.Hadn31.text" = "最高!本当にinstaxみたいに動くところ(写真が現像される時間まで)と、キャプションを付けられるところがとても気に入っています!素晴らしい仕事です✨🤌🏻";
+"review.Nene.cs.title" = "とても美しい";
+"review.Nene.cs.text" = "グラフィックも機能も最高";

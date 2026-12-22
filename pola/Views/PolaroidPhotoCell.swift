@@ -91,6 +91,40 @@ enum PolaroidFont: String, CaseIterable {
     }
 }
 
+/// How a caption is written. Anything left nil follows the style chosen for the whole library.
+struct CaptionStyle: Equatable {
+    var font: PolaroidFont? = nil
+    var weight: PolaroidFontWeight? = nil
+    var scale: CGFloat = 1
+
+    static let scaleRange: ClosedRange<CGFloat> = 0.7...1.7
+
+    static var libraryFont: PolaroidFont {
+        PolaroidFont(rawValue: UserDefaults.standard.string(forKey: "polaroidFont") ?? "") ?? .handwriting
+    }
+
+    static var libraryWeight: PolaroidFontWeight {
+        PolaroidFontWeight(rawValue: UserDefaults.standard.string(forKey: "polaroidFontWeight") ?? "") ?? .regular
+    }
+
+    /// A caption made larger than normal shrinks back to fit before it is cut off.
+    var minimumScaleFactor: CGFloat { min(1, 1 / scale) }
+}
+
+extension PolaroidEntry {
+    var captionStyle: CaptionStyle {
+        get {
+            CaptionStyle(font: captionFontRaw.flatMap(PolaroidFont.init), weight: captionWeightRaw.flatMap(PolaroidFontWeight.init),
+                         scale: captionScale)
+        }
+        set {
+            captionFontRaw = newValue.font?.rawValue
+            captionWeightRaw = newValue.weight?.rawValue
+            captionScale = newValue.scale
+        }
+    }
+}
+
 struct PolaroidPhotoCell: View {
     var image: UIImage? = nil
     var videoURL: URL? = nil
@@ -108,7 +142,15 @@ struct PolaroidPhotoCell: View {
     var filterName: String? = nil
     var packName: String? = nil
     var packColorHex: String? = nil
+    var captionStyle = CaptionStyle()
     var fontScale: CGFloat = 1.0
+    /// Adds a wider shadow, for a print shown on its own. It is part of the paper so it turns with
+    /// the print: drawn behind the cell, it would show up as a dark sheet in the middle of a flip.
+    var isLifted: Bool = false
+    /// Turns the print over each time it changes.
+    var flipTrigger: Int = 0
+    /// Off while selecting: waiting for a second tap would delay every selection.
+    var flipsOnDoubleTap: Bool = true
     var onDeveloped: (() -> Void)? = nil
     var onSingleTap: (() -> Void)? = nil
 
@@ -119,8 +161,10 @@ struct PolaroidPhotoCell: View {
     @State private var flipAngle: Double = 0
     @State private var showingBack = false
 
-    private var currentFont: PolaroidFont { PolaroidFont(rawValue: polaroidFontRaw) ?? .handwriting }
-    private var currentWeight: PolaroidFontWeight { PolaroidFontWeight(rawValue: polaroidFontWeightRaw) ?? .regular }
+    private var currentFont: PolaroidFont { captionStyle.font ?? PolaroidFont(rawValue: polaroidFontRaw) ?? .handwriting }
+    private var currentWeight: PolaroidFontWeight {
+        captionStyle.weight ?? PolaroidFontWeight(rawValue: polaroidFontWeightRaw) ?? .regular
+    }
 
     init(
         image: UIImage? = nil,
@@ -139,7 +183,11 @@ struct PolaroidPhotoCell: View {
         filterName: String? = nil,
         packName: String? = nil,
         packColorHex: String? = nil,
+        captionStyle: CaptionStyle = CaptionStyle(),
         fontScale: CGFloat = 1.0,
+        isLifted: Bool = false,
+        flipTrigger: Int = 0,
+        flipsOnDoubleTap: Bool = true,
         onDeveloped: (() -> Void)? = nil,
         onSingleTap: (() -> Void)? = nil
     ) {
@@ -159,7 +207,11 @@ struct PolaroidPhotoCell: View {
         self.filterName = filterName
         self.packName = packName
         self.packColorHex = packColorHex
+        self.captionStyle = captionStyle
         self.fontScale = fontScale
+        self.isLifted = isLifted
+        self.flipTrigger = flipTrigger
+        self.flipsOnDoubleTap = flipsOnDoubleTap
         self.onDeveloped = onDeveloped
         self.onSingleTap = onSingleTap
 
@@ -216,8 +268,10 @@ struct PolaroidPhotoCell: View {
                 }
                 .exclusively(before: TapGesture(count: 1).onEnded {
                     onSingleTap?()
-                })
+                }),
+            including: flipsOnDoubleTap ? .all : .subviews
         )
+        .gesture(TapGesture().onEnded { onSingleTap?() }, including: flipsOnDoubleTap ? .subviews : .all)
         // One element per print: what it is, its caption, date and stock, with flipping as an action
         // because the double-tap that flips it is taken by VoiceOver.
         .accessibilityElement(children: .ignore)
@@ -228,6 +282,10 @@ struct PolaroidPhotoCell: View {
         .accessibilityAddTraits(onSingleTap != nil ? .isButton : .isImage)
         .accessibilityAction { onSingleTap?() }
         .accessibilityAction(named: Text("Flip")) {
+            guard revealProgress >= 1.0 else { return }
+            flipCard()
+        }
+        .onChange(of: flipTrigger) {
             guard revealProgress >= 1.0 else { return }
             flipCard()
         }
@@ -295,6 +353,21 @@ struct PolaroidPhotoCell: View {
 
     // MARK: - Front face
 
+    /// Paper with a hint of the film's color, shown until the photo is loaded.
+    private var loadingTint: some View {
+        Color(white: 0.88)
+            .overlay((filmFilter(named: filterName)?.color ?? .clear).opacity(0.22))
+    }
+
+    /// The shadow belongs to the print's outline: on the whole view it would also fall from the
+    /// photo and the caption onto the frame.
+    private var paper: some View {
+        Rectangle()
+            .fill(borderColor)
+            .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 4)
+            .shadow(color: .black.opacity(isLifted ? 0.2 : 0), radius: isLifted ? 24 : 0, x: 0, y: 6)
+    }
+
     private var frontFace: some View {
         VStack(spacing: 0) {
             Color.clear
@@ -303,10 +376,12 @@ struct PolaroidPhotoCell: View {
                         Image(uiImage: image)
                             .resizable()
                             .scaledToFill()
+                            .transition(.opacity)
                     } else {
-                        Color.black
+                        loadingTint
                     }
                 }
+                .animation(.easeOut(duration: 0.2), value: image == nil)
                 .overlay {
                     if let videoURL, playVideo {
                         LoopingVideoView(url: videoURL, isPlaying: isVideoPlaying, isLooping: isVideoLooping)
@@ -342,15 +417,15 @@ struct PolaroidPhotoCell: View {
                 .padding(.top, 8)
 
             Text(caption.isEmpty ? " " : caption)
-                .font(currentFont.swiftUIFont(size: 13 * fontScale, weight: currentWeight))
+                .font(currentFont.swiftUIFont(size: 13 * fontScale * captionStyle.scale, weight: currentWeight))
                 .foregroundStyle(.black.opacity(0.65))
                 .lineLimit(1)
+                .minimumScaleFactor(captionStyle.minimumScaleFactor)
                 .truncationMode(.tail)
                 .padding(.horizontal, 8)
                 .frame(height: 32 * fontScale, alignment: .center)
         }
-        .background(borderColor)
-        .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 4)
+        .background(paper)
     }
 
     // MARK: - Back face
@@ -386,26 +461,26 @@ struct PolaroidPhotoCell: View {
             }
             .frame(height: 32 * fontScale, alignment: .center)
         }
-        .background(borderColor)
-        .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 4)
+        .background(paper)
     }
 
     private var backDecoration: some View {
         ZStack {
             Color(white: 0.96)
-            VStack(spacing: 10) {
-                ForEach(0..<5, id: \.self) { _ in
-                    Rectangle()
-                        .fill(Color.black.opacity(0.07))
-                        .frame(height: 1)
+            // Ruled like a notecard, from edge to edge.
+            Canvas { context, size in
+                let spacing = 20 * fontScale
+                for y in stride(from: spacing, to: size.height - spacing / 2, by: spacing) {
+                    context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)), with: .color(.black.opacity(0.07)))
                 }
             }
             .padding(.horizontal, 8)
             if !backText.isEmpty {
                 Text(backText)
-                    .font(currentFont.swiftUIFont(size: 14 * fontScale, weight: currentWeight))
+                    .font(currentFont.swiftUIFont(size: 14 * fontScale * captionStyle.scale, weight: currentWeight))
                     .foregroundStyle(.black.opacity(0.5))
                     .multilineTextAlignment(.center)
+                    .minimumScaleFactor(captionStyle.minimumScaleFactor)
                     .padding(.horizontal, 12)
             }
         }
@@ -508,7 +583,7 @@ struct LoopingVideoView: UIViewRepresentable {
 }
 
 // Returns shareable items: composited polaroid video for video entries, rendered frame for photos.
-func prepareShareItems(for entries: [PolaroidEntry], videoDirectory: URL) async -> [Any] {
+func prepareShareItems(for entries: some Sequence<PolaroidEntry>, videoDirectory: URL) async -> [Any] {
     var items: [Any] = []
     for entry in entries {
         if let filename = entry.videoFilename {
@@ -587,10 +662,7 @@ func compositePolaroidVideo(_ entry: PolaroidEntry, sourceURL: URL) async -> URL
         if let hex = entry.packColorHex, let c = Color(hex: hex) { return UIColor(c) }
         return UIColor(polaPackColors.first(where: { $0.name == entry.packName })?.color ?? .white)
     }()
-    let storedFontName = UserDefaults.standard.string(forKey: "polaroidFont") ?? PolaroidFont.handwriting.rawValue
-    let storedWeightName = UserDefaults.standard.string(forKey: "polaroidFontWeight") ?? PolaroidFontWeight.regular.rawValue
-    let captionFont = (PolaroidFont(rawValue: storedFontName) ?? .handwriting)
-        .uiFont(size: 13 * 1.7 * 3, weight: PolaroidFontWeight(rawValue: storedWeightName) ?? .regular)
+    let captionFont = exportCaptionFont(for: entry.caption, style: entry.captionStyle, width: frameW - 2 * pad)
     let dateStampEnabled = UserDefaults.standard.bool(forKey: "dateStampEnabled") && PremiumManager.shared.isPremium
     let overlayImage = makePolaroidOverlayImage(
         size: renderSize, imageHole: imageHole, captionRect: captionRect,
@@ -659,6 +731,17 @@ func compositePolaroidVideo(_ entry: PolaroidEntry, sourceURL: URL) async -> URL
     export.videoComposition = videoComposition
     guard await exportPolaroidVideo(export, to: outputURL) else { return nil }
     return outputURL
+}
+
+/// The caption's font at the video's 3x size, shrunk to fit like it is on screen.
+private func exportCaptionFont(for caption: String, style: CaptionStyle, width: CGFloat) -> UIFont {
+    let font = style.font ?? CaptionStyle.libraryFont
+    let weight = style.weight ?? CaptionStyle.libraryWeight
+    let baseSize: CGFloat = 13 * 1.7 * 3
+    let full = font.uiFont(size: baseSize * style.scale, weight: weight)
+    let textWidth = (caption as NSString).size(withAttributes: [.font: full]).width
+    guard style.scale > 1, textWidth > width else { return full }
+    return font.uiFont(size: max(baseSize, full.pointSize * width / textWidth), weight: weight)
 }
 
 private func exportPolaroidVideo(_ export: AVAssetExportSession, to outputURL: URL) async -> Bool {
@@ -787,6 +870,7 @@ func renderPolaroidFrame(_ entry: PolaroidEntry, pixelWidth: CGFloat = polaroidE
         filterName: entry.filterName,
         packName: entry.packName,
         packColorHex: entry.packColorHex,
+        captionStyle: entry.captionStyle,
         fontScale: 1.7
     )
     .frame(width: layoutWidth, height: (layoutWidth / entry.frameFormat.frameAspect).rounded())

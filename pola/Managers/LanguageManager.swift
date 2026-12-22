@@ -22,6 +22,9 @@ final class LanguageManager {
         ("pt-BR", "Português (Brasil)"),
     ]
 
+    /// The language the app is shown in, with "system" resolved.
+    var activeCode: String { resolved(selectedCode) }
+
     private init() {
         let stored = UserDefaults.standard.string(forKey: "appLanguage") ?? "system"
         let code = resolved(stored)

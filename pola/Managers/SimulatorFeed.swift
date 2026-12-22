@@ -22,7 +22,16 @@ final class SimulatorFeed {
         images = loaded.isEmpty ? [UIImage(named: "filter_reference")].compactMap { $0 } : loaded
     }
 
-    var current: UIImage? { images.isEmpty ? nil : images[index] }
+    /// Shows the photo mirrored, as the front camera would.
+    var isFrontCamera = false {
+        didSet { NotificationCenter.default.post(name: Self.didAdvance, object: nil) }
+    }
+
+    var current: UIImage? {
+        guard !images.isEmpty else { return nil }
+        guard isFrontCamera, let pixels = images[index].cgImage else { return images[index] }
+        return UIImage(cgImage: pixels, scale: 1, orientation: .upMirrored)
+    }
 
     /// Returns the photo in the viewfinder, then moves on to the next one.
     func capture() -> UIImage? {

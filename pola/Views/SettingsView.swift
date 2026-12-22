@@ -1,3 +1,4 @@
+import CloudKit
 import StoreKit
 import SwiftUI
 
@@ -13,295 +14,31 @@ struct SettingsView: View {
     @State private var showLanguageAlert = false
     @State private var appIcon = AppIconOption.current
 
-    @AppStorage("defaultFilter") private var defaultFilter: String = "None"
+    @State private var showWhatsNew = false
+    @State private var iCloudStatus: CKAccountStatus? = nil
+
+    @AppStorage("defaultFilter") private var defaultFilter = DefaultFilmView.noFilm
     @AppStorage("captionPromptEnabled") private var captionPromptEnabled: Bool = true
     @AppStorage("polaroidFont") private var polaroidFontRaw: String = PolaroidFont.handwriting.rawValue
-    @AppStorage("polaroidFontWeight") private var polaroidFontWeightRaw: String = PolaroidFontWeight.regular.rawValue
     @AppStorage("libraryColumnCount") private var libraryColumnCount: Int = 3
     @AppStorage("videoAudioEnabled") private var videoAudioEnabled: Bool = true
     @AppStorage("frontCameraMirrored") private var frontCameraMirrored: Bool = true
     @AppStorage("printAnimationEnabled") private var printAnimationEnabled: Bool = true
     @AppStorage("timelapseInterval") private var timelapseInterval: Double = 5
     @AppStorage("timelapseDuration") private var timelapseDuration: Double = 60
-    @AppStorage("timelapseSaveAsVideo") private var timelapseSaveAsVideo: Bool = false
     @AppStorage("dateStampEnabled") private var dateStampEnabled = false
-
-    private var totalTimelapsePhotos: Int { max(1, Int(timelapseDuration / timelapseInterval)) }
 
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    if premium.isPremium {
-                        HStack(spacing: 12) {
-                            Image(systemName: "crown.fill")
-                                .foregroundStyle(Color(red: 1.0, green: 0.8, blue: 0.3))
-                                .font(.title3)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Premium Active")
-                                    .font(.headline)
-                                Text(verbatim: planDescription)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(.green)
-                                .font(.title3)
-                        }
-
-                        Toggle(isOn: Binding(
-                            get: { premium.showLogoOnExports },
-                            set: { premium.showLogoOnExports = $0 }
-                        )) {
-                            Label("Show app logo on exports", systemImage: "photo")
-                        }
-
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Memories widget")
-                                Text("Touch and hold your Home Screen, tap Edit, then Add Widget and search for Poly.")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: "apps.iphone")
-                        }
-
-                        if premium.isSubscriber {
-                            Button { showManageSubscription = true } label: {
-                                Label("Manage Subscription", systemImage: "creditcard")
-                                    .foregroundStyle(.primary)
-                            }
-                            if let lifetime = premium.lifetimeProduct {
-                                Button {
-                                    // Buying Lifetime doesn't stop the subscription; without this, people get charged twice.
-                                    let hadRenewingSubscription = premium.willAutoRenew
-                                    Task {
-                                        if await premium.purchase(lifetime), hadRenewingSubscription {
-                                            showCancelSubscriptionAlert = true
-                                        }
-                                    }
-                                } label: {
-                                    HStack {
-                                        Label("Upgrade to Lifetime", systemImage: "infinity")
-                                            .foregroundStyle(.primary)
-                                        Spacer()
-                                        if premium.isPurchasing {
-                                            ProgressView()
-                                        } else {
-                                            Text(lifetime.displayPrice)
-                                                .foregroundStyle(.secondary)
-                                        }
-                                    }
-                                }
-                                .disabled(premium.isPurchasing)
-                            }
-                        }
-                    } else {
-                        Button { presentPaywall(.general) } label: {
-                            HStack(spacing: 14) {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 10)
-                                        .fill(Color(red: 1.0, green: 0.8, blue: 0.3).opacity(0.15))
-                                        .frame(width: 40, height: 40)
-                                    Image(systemName: "crown.fill")
-                                        .foregroundStyle(Color(red: 1.0, green: 0.8, blue: 0.3))
-                                }
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Unlock Poly Premium")
-                                        .font(.headline)
-                                        .foregroundStyle(.primary)
-                                    Text("Film stocks, formats, widget & more")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .foregroundStyle(.secondary)
-                                    .font(.caption)
-                            }
-                        }
-                        lockedRow("Memories widget", systemImage: "apps.iphone", feature: .widget)
-                    }
-                } header: {
-                    Text("Premium")
-                } footer: {
-                    if premium.isSubscriber && premium.lifetimeProduct != nil {
-                        Text("After upgrading to Lifetime, cancel your subscription in Manage Subscription so you aren't charged again.")
-                    }
-                }
-
-                Section {
-                    Picker(selection: $defaultFilter) {
-                        Text("None").tag("None")
-                        ForEach(allFilters.filter { !$0.isLocked(for: premium) }) { filter in
-                            Text(filter.name).tag(filter.name)
-                        }
-                    } label: {
-                        Label("Default Filter", systemImage: "camera.filters")
-                    }
-                    Toggle(isOn: $frontCameraMirrored) {
-                        Label("Mirror front camera", systemImage: "person.fill.viewfinder")
-                    }
-                } header: {
-                    Text("Camera")
-                } footer: {
-                    Text("When enabled, the selfie camera preview and captures appear like a mirror.")
-                }
-
-                Section("Video") {
-                    Toggle(isOn: $videoAudioEnabled) {
-                        Label("Record audio", systemImage: videoAudioEnabled ? "mic.fill" : "mic.slash.fill")
-                    }
-                }
-
-                Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(verbatim: String(format: NSLocalizedString("Interval: %d s between shots", comment: ""), Int(timelapseInterval)))
-                            .font(.subheadline)
-                        Slider(value: $timelapseInterval, in: 1...60, step: 1)
-                    }
-                    .padding(.vertical, 4)
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(verbatim: String(format: NSLocalizedString("Duration: %@", comment: ""), formatDuration(timelapseDuration)))
-                            .font(.subheadline)
-                        Slider(value: $timelapseDuration, in: 10...3600, step: 10)
-                    }
-                    .padding(.vertical, 4)
-
-                    Toggle(isOn: $timelapseSaveAsVideo) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Save as a video print")
-                            Text(verbatim: timelapseSaveAsVideo
-                                 ? NSLocalizedString("All frames combined into one video", comment: "")
-                                 : String(format: NSLocalizedString("%d separate photo prints", comment: ""), totalTimelapsePhotos))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                } header: {
-                    Text("Time Lapse")
-                } footer: {
-                    Text(verbatim: String(format: NSLocalizedString("Total frames: %d", comment: ""), totalTimelapsePhotos))
-                }
-
-                Section("Library") {
-                    Picker(selection: $libraryColumnCount) {
-                        Label("1 Column", systemImage: "rectangle.grid.1x2").tag(1)
-                        Label("2 Columns", systemImage: "square.grid.2x2").tag(2)
-                        Label("3 Columns", systemImage: "square.grid.3x2").tag(3)
-                    } label: {
-                        Label("Grid Columns", systemImage: "square.grid.3x2")
-                    }
-                    .pickerStyle(.menu)
-                }
-
-                Section("Prints") {
-                    if premium.isPremium {
-                        Picker(selection: $polaroidFontRaw) {
-                            ForEach(PolaroidFont.allCases, id: \.rawValue) { font in
-                                Text(font.displayName).tag(font.rawValue)
-                            }
-                        } label: {
-                            Label("Caption Font", systemImage: "textformat")
-                        }
-                        Picker(selection: $polaroidFontWeightRaw) {
-                            ForEach(PolaroidFontWeight.allCases, id: \.rawValue) { w in
-                                Text(w.displayName).tag(w.rawValue)
-                            }
-                        } label: {
-                            Label("Font Weight", systemImage: "bold")
-                        }
-                        Toggle(isOn: $dateStampEnabled) {
-                            Label("Date stamp", systemImage: "calendar.badge.clock")
-                        }
-                    } else {
-                        lockedRow("Caption Font", systemImage: "textformat", feature: .captionStyle)
-                        lockedRow("Font Weight", systemImage: "bold", feature: .captionStyle)
-                        lockedRow("Date stamp", systemImage: "calendar.badge.clock", feature: .dateStamp)
-                    }
-                    Toggle(isOn: $printAnimationEnabled) {
-                        Label("Print animation", systemImage: "sparkles")
-                    }
-                    Toggle(isOn: $captionPromptEnabled) {
-                        Label("Caption prompt after photo", systemImage: "text.bubble")
-                    }
-                }
-
-                Section {
-                    Label("Sync with iCloud", systemImage: "icloud")
-                        .foregroundStyle(.secondary)
-                } header: {
-                    Text("iCloud")
-                } footer: {
-                    Text("Your prints sync automatically via iCloud. You can manage iCloud access in Settings > Apple Account > iCloud.")
-                }
-
-                Section("Privacy") {
-                    Button {
-                        openURL(URL(string: "https://poly-vintage.com/privacy")!)
-                    } label: {
-                        Label("Privacy Policy", systemImage: "hand.raised.fill")
-                            .foregroundStyle(.primary)
-                    }
-                    Button {
-                        openURL(URL(string: "https://poly-vintage.com/terms")!)
-                    } label: {
-                        Label("Terms of Use", systemImage: "doc.text.fill")
-                            .foregroundStyle(.primary)
-                    }
-                }
-
-                Section("App") {
-                    NavigationLink {
-                        AppIconPicker(selected: $appIcon, onLocked: { presentPaywall(.feature(.appIcons)) })
-                    } label: {
-                        Label {
-                            Text("App Icon")
-                        } icon: {
-                            Image(appIcon.previewImageName)
-                                .resizable()
-                                .scaledToFit()
-                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                        }
-                    }
-                    Button {
-                        openURL(URL(string: "mailto:hello@giusscos.com")!)
-                    } label: {
-                        Label("Feedback", systemImage: "envelope")
-                            .foregroundStyle(.primary)
-                    }
-                    if let writeReviewURL = ReviewPrompter.writeReviewURL {
-                        Button { openURL(writeReviewURL) } label: {
-                            Label("Rate the App", systemImage: "star.fill")
-                                .foregroundStyle(.primary)
-                        }
-                    }
-                    Button { showOnboarding = true } label: {
-                        Label("Show Onboarding", systemImage: "sparkles")
-                            .foregroundStyle(.primary)
-                    }
-                }
-
-                Section("Language") {
-                    Picker(selection: Binding(
-                        get: { languageManager.selectedCode },
-                        set: {
-                            pendingLanguage = $0
-                            showLanguageAlert = true
-                        }
-                    )) {
-                        ForEach(languageManager.supportedLanguages, id: \.code) { lang in
-                            Text(lang.localName).tag(lang.code)
-                        }
-                    } label: {
-                        Label("Language", systemImage: "globe")
-                    }
-                    .pickerStyle(.menu)
-                }
+                premiumSection
+                cameraSection
+                printsSection
+                librarySection
+                appSection
+                helpSection
             }
+            .task { iCloudStatus = try? await CKContainer.default().accountStatus() }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -327,6 +64,9 @@ struct SettingsView: View {
                 Task { await premium.refreshPurchaseStatus() }
             }
         }
+        .sheet(isPresented: $showWhatsNew) {
+            WhatsNewView { showWhatsNew = false }
+        }
         .fullScreenCover(isPresented: $showOnboarding) {
             OnboardingView(hasSeenOnboarding: .constant(true))
                 .environment(PremiumManager.shared)
@@ -344,7 +84,292 @@ struct SettingsView: View {
     }
 }
 
+// MARK: - Sections
+
 extension SettingsView {
+    private var premiumSection: some View {
+        Section {
+            if premium.isPremium {
+                HStack(spacing: 14) {
+                    crown
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Premium Active")
+                            .font(.headline)
+                        Text(verbatim: planDescription)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                        .font(.title3)
+                }
+                .accessibilityElement(children: .combine)
+
+                if premium.isSubscriber {
+                    Button { showManageSubscription = true } label: {
+                        SettingsLabel("Manage Subscription", systemImage: "creditcard.fill", color: .blue)
+                    }
+                    if let lifetime = premium.lifetimeProduct {
+                        Button {
+                            // Buying Lifetime doesn't stop the subscription; without this, people get charged twice.
+                            let hadRenewingSubscription = premium.willAutoRenew
+                            Task {
+                                if await premium.purchase(lifetime), hadRenewingSubscription {
+                                    showCancelSubscriptionAlert = true
+                                }
+                            }
+                        } label: {
+                            HStack {
+                                SettingsLabel("Upgrade to Lifetime", systemImage: "infinity", color: .indigo)
+                                Spacer()
+                                if premium.isPurchasing {
+                                    ProgressView()
+                                } else {
+                                    Text(lifetime.displayPrice)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        .disabled(premium.isPurchasing)
+                    }
+                }
+            } else {
+                Button { presentPaywall(.general) } label: {
+                    HStack(spacing: 14) {
+                        crown
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Unlock Poly Premium")
+                                .font(.headline)
+                                .foregroundStyle(Color(.label))
+                            Text("Film stocks, formats, widget & more")
+                                .font(.caption)
+                                .foregroundStyle(Color(.secondaryLabel))
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .foregroundStyle(Color(.tertiaryLabel))
+                            .font(.footnote.weight(.semibold))
+                    }
+                }
+            }
+        } footer: {
+            if premium.isSubscriber && premium.lifetimeProduct != nil {
+                Text("After upgrading to Lifetime, cancel your subscription in Manage Subscription so you aren't charged again.")
+            }
+        }
+    }
+
+    private var cameraSection: some View {
+        Section("Camera") {
+            NavigationLink {
+                DefaultFilmView(onLocked: { presentPaywall(.filter($0)) })
+            } label: {
+                LabeledContent {
+                    Text(verbatim: DefaultFilmView.displayName(DefaultFilmView.activeFilm(defaultFilter, premium: premium)))
+                } label: {
+                    SettingsLabel("Default film", detail: "Loaded when you open the app",
+                                  systemImage: "film.fill", color: .orange)
+                }
+            }
+            Toggle(isOn: $frontCameraMirrored) {
+                SettingsLabel("Mirror front camera", detail: "Selfies look the way you see yourself in a mirror",
+                              systemImage: "person.crop.square.fill", color: .blue)
+            }
+            Toggle(isOn: $videoAudioEnabled) {
+                SettingsLabel("Record audio", detail: "Sound in videos",
+                              systemImage: videoAudioEnabled ? "mic.fill" : "mic.slash.fill", color: .red)
+            }
+            NavigationLink {
+                TimeLapseSettingsForm()
+            } label: {
+                LabeledContent {
+                    Text(verbatim: TimeLapseSettingsForm.durationText(timelapseInterval) + " · "
+                         + TimeLapseSettingsForm.durationText(timelapseDuration))
+                } label: {
+                    SettingsLabel("Time Lapse", systemImage: "timer", color: .gray)
+                }
+            }
+        }
+    }
+
+    private var printsSection: some View {
+        Section("Prints") {
+            Toggle(isOn: $printAnimationEnabled) {
+                SettingsLabel("Print animation", detail: "Watch each photo slide out of the camera",
+                              systemImage: "sparkles", color: .purple)
+            }
+            Toggle(isOn: $captionPromptEnabled) {
+                SettingsLabel("Ask for a caption", detail: "Right after each photo",
+                              systemImage: "text.bubble.fill", color: .green)
+            }
+            if premium.isPremium {
+                NavigationLink {
+                    CaptionSettingsView()
+                } label: {
+                    LabeledContent {
+                        Text(verbatim: (PolaroidFont(rawValue: polaroidFontRaw) ?? .handwriting).displayName)
+                    } label: {
+                        SettingsLabel("Caption Style", systemImage: "textformat", color: .indigo)
+                    }
+                }
+                Toggle(isOn: $dateStampEnabled) {
+                    SettingsLabel("Date stamp", detail: "Printed in the corner of the photo",
+                                  systemImage: "calendar", color: .orange)
+                }
+                Toggle(isOn: Binding(
+                    get: { premium.showLogoOnExports },
+                    set: { premium.showLogoOnExports = $0 }
+                )) {
+                    SettingsLabel("Poly logo", detail: "On prints you save or share",
+                                  systemImage: "seal.fill", color: .teal)
+                }
+            } else {
+                lockedRow("Caption Style", systemImage: "textformat", color: .indigo, feature: .captionStyle)
+                lockedRow("Date stamp", detail: "Printed in the corner of the photo",
+                          systemImage: "calendar", color: .orange, feature: .dateStamp)
+                lockedRow("Remove the Poly logo", detail: "On prints you save or share",
+                          systemImage: "seal.fill", color: .teal, feature: .cleanExports)
+            }
+        }
+    }
+
+    private var librarySection: some View {
+        Section {
+            menuRow("Grid Columns", selection: $libraryColumnCount) {
+                Text("1 Column").tag(1)
+                Text("2 Columns").tag(2)
+                Text("3 Columns").tag(3)
+            } label: {
+                SettingsLabel("Grid Columns", detail: "You can also pinch in the library",
+                              systemImage: "square.grid.3x2.fill", color: .blue)
+            }
+            if premium.isPremium {
+                SettingsLabel("Memories widget",
+                              detail: "Touch and hold your Home Screen, tap Edit, then Add Widget and search for Poly.",
+                              systemImage: "apps.iphone", color: .pink)
+            } else {
+                lockedRow("Memories widget", detail: "Your prints on the Home Screen",
+                          systemImage: "apps.iphone", color: .pink, feature: .widget)
+            }
+            LabeledContent {
+                if let iCloudStatus {
+                    Text(iCloudStatus == .available ? "On" : "Off")
+                }
+            } label: {
+                SettingsLabel("iCloud", systemImage: "icloud.fill", color: .cyan)
+            }
+        } header: {
+            Text("Library")
+        } footer: {
+            if iCloudStatus == nil || iCloudStatus == .available {
+                Text("Your prints sync automatically via iCloud. You can manage iCloud access in Settings > Apple Account > iCloud.")
+            } else {
+                Text("Your prints are only on this device. Sign in to iCloud in the Settings app to sync them.")
+            }
+        }
+    }
+
+    private var appSection: some View {
+        Section("App") {
+            NavigationLink {
+                AppIconPicker(selected: $appIcon, onLocked: { presentPaywall(.feature(.appIcons)) })
+            } label: {
+                LabeledContent {
+                    Text(verbatim: appIcon.displayName)
+                } label: {
+                    Label {
+                        Text("App Icon")
+                    } icon: {
+                        Image(appIcon.previewImageName)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 30, height: 30)
+                            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    }
+                }
+            }
+            Picker(selection: Binding(
+                get: { languageManager.selectedCode },
+                set: {
+                    pendingLanguage = $0
+                    showLanguageAlert = true
+                }
+            )) {
+                ForEach(languageManager.supportedLanguages, id: \.code) { lang in
+                    Text(lang.localName).tag(lang.code)
+                }
+            } label: {
+                SettingsLabel("Language", systemImage: "globe", color: .blue)
+            }
+        }
+    }
+
+    private var helpSection: some View {
+        Section {
+            if let writeReviewURL = ReviewPrompter.writeReviewURL {
+                Button {
+                    ReviewPrompter.openedReviewPage()
+                    openURL(writeReviewURL)
+                } label: {
+                    SettingsLabel("Write a Review", systemImage: "star.fill", color: .yellow)
+                }
+            }
+            linkRow("Send Feedback", systemImage: "envelope.fill", color: .green, address: "mailto:hello@giusscos.com")
+            Button { showWhatsNew = true } label: {
+                SettingsLabel("What's New", systemImage: "gift.fill", color: .orange)
+            }
+            Button { showOnboarding = true } label: {
+                SettingsLabel("Show Onboarding", systemImage: "hand.wave.fill", color: .purple)
+            }
+            linkRow("Privacy Policy", systemImage: "hand.raised.fill", color: .blue,
+                    address: "https://poly-vintage.com/privacy")
+            linkRow("Terms of Use", systemImage: "doc.text.fill", color: .gray,
+                    address: "https://poly-vintage.com/terms")
+        } header: {
+            Text("Help & About")
+        } footer: {
+            if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String {
+                Text(verbatim: String(format: NSLocalizedString("Poly %@", comment: "Version label in What's New"), version))
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 12)
+            }
+        }
+    }
+
+    private var crown: some View {
+        Image(systemName: "crown.fill")
+            .foregroundStyle(Color(red: 1.0, green: 0.8, blue: 0.3))
+            .frame(width: 40, height: 40)
+            .background(Color(red: 1.0, green: 0.8, blue: 0.3).opacity(0.15), in: RoundedRectangle(cornerRadius: 10))
+            .accessibilityHidden(true)
+    }
+
+    /// A picker whose value stays at the end of the row: on its own, it drops to a second line
+    /// when a language's label is too long, instead of wrapping the label.
+    private func menuRow<Value: Hashable, Options: View, RowLabel: View>(
+        _ title: LocalizedStringKey, selection: Binding<Value>,
+        @ViewBuilder options: () -> Options, @ViewBuilder label: () -> RowLabel
+    ) -> some View {
+        HStack {
+            label()
+                .accessibilityHidden(true)
+            Spacer(minLength: 8)
+            Picker(title, selection: selection, content: options)
+                .labelsHidden()
+                .fixedSize()
+                .tint(Color(.secondaryLabel))
+        }
+    }
+
+    private func linkRow(_ title: LocalizedStringKey, systemImage: String, color: Color, address: String) -> some View {
+        Button {
+            if let url = URL(string: address) { openURL(url) }
+        } label: {
+            SettingsLabel(title, systemImage: systemImage, color: color)
+        }
+    }
+
     private var planDescription: String {
         guard let plan = premium.activePlanName else {
             return NSLocalizedString("All features unlocked", comment: "")
@@ -370,26 +395,54 @@ extension SettingsView {
         paywallContext = context
     }
 
-    private func lockedRow(_ title: LocalizedStringKey, systemImage: String, feature: PremiumFeature) -> some View {
+    private func lockedRow(_ title: LocalizedStringKey, detail: LocalizedStringKey? = nil,
+                           systemImage: String, color: Color, feature: PremiumFeature) -> some View {
         Button { presentPaywall(.feature(feature)) } label: {
             HStack {
-                Label(title, systemImage: systemImage)
-                    .foregroundStyle(.primary)
+                SettingsLabel(title, detail: detail, systemImage: systemImage, color: color)
                 Spacer()
                 Image(systemName: "lock.fill")
-                    .foregroundStyle(.secondary)
-                    .font(.caption)
+                    .foregroundStyle(Color(red: 0.85, green: 0.62, blue: 0.1))
+                    .font(.footnote)
+                    .accessibilityLabel(Text("Locked"))
             }
         }
     }
 }
 
-private func formatDuration(_ seconds: Double) -> String {
-    let s = Int(seconds)
-    if s < 60 { return "\(s)s" }
-    let m = s / 60
-    let rem = s % 60
-    return rem == 0 ? "\(m)m" : "\(m)m \(rem)s"
+/// A row's title with a colored icon and, where the title alone could leave doubts, one line on what it does.
+private struct SettingsLabel: View {
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey?
+    let systemImage: String
+    let color: Color
+
+    init(_ title: LocalizedStringKey, detail: LocalizedStringKey? = nil, systemImage: String, color: Color) {
+        self.title = title
+        self.detail = detail
+        self.systemImage = systemImage
+        self.color = color
+    }
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .foregroundStyle(Color(.label))
+                if let detail {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(Color(.secondaryLabel))
+                }
+            }
+        } icon: {
+            Image(systemName: systemImage)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(color.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        }
+    }
 }
 
 #Preview {

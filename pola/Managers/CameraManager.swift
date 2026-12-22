@@ -12,7 +12,8 @@ struct ZoomOption: Equatable, Identifiable {
 
 @Observable
 final class CameraManager: NSObject {
-    private(set) var isAuthorized = false
+    // Known at launch, so the viewfinder is there from the first frame.
+    private(set) var isAuthorized = AVCaptureDevice.authorizationStatus(for: .video) == .authorized
     /// True once the user has said no to camera access (or it's restricted), as opposed to
     /// "not asked yet" while `configure()` is still running.
     private(set) var isAccessDenied = false
@@ -41,6 +42,11 @@ final class CameraManager: NSObject {
     private let sessionQueue = DispatchQueue(label: "com.pola.cameraSession", qos: .userInitiated)
     private let photoOutput = AVCapturePhotoOutput()
     private let movieOutput = AVCaptureMovieFileOutput()
+    /// Feeds the live film viewfinder; its connection is off unless a film or lens is showing.
+    private let viewfinderOutput = AVCaptureVideoDataOutput()
+    /// Only touched on sessionQueue.
+    private var isViewfinderOutputActive = false
+    let viewfinder = FilmViewfinder()
     private let locationManager = CLLocationManager()
 
     var capturedImage: UIImage? = nil
@@ -50,7 +56,9 @@ final class CameraManager: NSObject {
     /// True between the last time-lapse frame and the video being ready.
     private(set) var isFinishingTimelapseVideo = false
     /// First half of a double exposure, held until the second shot is blended onto it.
-    private(set) var doubleExposureFirstShot: UIImage? = nil
+    private(set) var doubleExposureFirstShot: UIImage? = nil {
+        didSet { viewfinder.setFirstExposure(doubleExposureFirstShot) }
+    }
     /// True while the two halves of a double exposure are being blended, off the main actor.
     private(set) var isBlendingDoubleExposure = false
 
@@ -71,6 +79,8 @@ final class CameraManager: NSObject {
     // Microphone and location are requested in context (first video / after the first photo)
     // instead of up front, so the first launch only asks for the camera.
     func configure() async {
+        viewfinder.onActiveChange = { [weak self] in self?.setViewfinderOutputActive($0) }
+        setViewfinderOutputActive(viewfinder.isActive)
         let videoGranted = await AVCaptureDevice.requestAccess(for: .video)
         await MainActor.run {
             isAuthorized = videoGranted
@@ -195,6 +205,8 @@ final class CameraManager: NSObject {
         if session.canAddOutput(movieOutput) {
             session.addOutput(movieOutput)
         }
+        addViewfinderOutput()
+        applyMirroring(for: position)
         configurePhotoOutputForSpeed()
         publishFlashAvailability()
         let zoomOpts = buildZoomOptions(for: device)
@@ -205,6 +217,36 @@ final class CameraManager: NSObject {
         DispatchQueue.main.async { [weak self] in
             self?.availableZoomOptions = zoomOpts
             self?.currentZoomFactor = initialFactor
+        }
+    }
+
+    /// Must run inside a session configuration block on sessionQueue.
+    private func addViewfinderOutput() {
+        guard session.canAddOutput(viewfinderOutput) else { return }
+        viewfinderOutput.alwaysDiscardsLateVideoFrames = true
+        // The session runs in a 12 MP format; the viewfinder needs about the size of the screen.
+        viewfinderOutput.automaticallyConfiguresOutputBufferDimensions = false
+        viewfinderOutput.deliversPreviewSizedOutputBuffers = true
+        viewfinderOutput.setSampleBufferDelegate(viewfinder.renderer, queue: viewfinder.renderer.queue)
+        session.addOutput(viewfinderOutput)
+        configureViewfinderConnection()
+    }
+
+    /// Connections are replaced when the camera flips, so this runs again then.
+    private func configureViewfinderConnection() {
+        guard let connection = viewfinderOutput.connection(with: .video) else { return }
+        // Poly is portrait only, like the preview layer.
+        if connection.isVideoRotationAngleSupported(90) {
+            connection.videoRotationAngle = 90
+        }
+        connection.isEnabled = isViewfinderOutputActive
+    }
+
+    private func setViewfinderOutputActive(_ active: Bool) {
+        sessionQueue.async { [weak self] in
+            guard let self else { return }
+            isViewfinderOutputActive = active
+            viewfinderOutput.connection(with: .video)?.isEnabled = active
         }
     }
 
@@ -387,54 +429,92 @@ final class CameraManager: NSObject {
         frontCameraMirrored = mirrored
         UserDefaults.standard.set(mirrored, forKey: "frontCameraMirrored")
         sessionQueue.async { [weak self] in
-            self?.applyOutputMirroring()
+            guard let self else { return }
+            applyMirroring(for: currentPosition)
         }
     }
 
-    func flipCamera() {
+    /// Switches between the back and front camera. Returns once the new camera's picture is on screen.
+    func flipCamera() async {
+        #if targetEnvironment(simulator)
+        // A real camera takes about this long to switch.
+        try? await Task.sleep(for: .milliseconds(350))
+        currentPosition = currentPosition == .back ? .front : .back
+        SimulatorFeed.shared.isFrontCamera = currentPosition == .front && frontCameraMirrored
+        #else
+        let target: AVCaptureDevice.Position = currentPosition == .back ? .front : .back
+        let switched = await withCheckedContinuation { continuation in
+            sessionQueue.async { [weak self] in
+                continuation.resume(returning: self?.switchDevice(to: target) ?? false)
+            }
+        }
+        // The first frames are often too dark, while the camera measures the light.
+        if switched {
+            _ = await viewfinder.renderer.nextFrame(from: target, skipping: 3, timeout: 1.5)
+        }
         sessionQueue.async { [weak self] in
             guard let self else { return }
-            let newPosition: AVCaptureDevice.Position = currentPosition == .back ? .front : .back
-
-            session.beginConfiguration()
-            defer { session.commitConfiguration() }
-
-            for input in session.inputs {
-                if let deviceInput = input as? AVCaptureDeviceInput,
-                   deviceInput.device.hasMediaType(.video) {
-                    session.removeInput(input)
-                }
-            }
-
-            guard
-                let device = bestVideoDevice(for: newPosition),
-                let input = try? AVCaptureDeviceInput(device: device),
-                session.canAddInput(input)
-            else { return }
-
-            session.addInput(input)
-            select4to3Format(for: device)
-            configurePhotoOutputForSpeed()
-            publishFlashAvailability()
-            let newZoomOpts = buildZoomOptions(for: device)
-            let initialFactor = startingZoomFactor(for: device)
-            try? device.lockForConfiguration()
-            device.videoZoomFactor = min(max(initialFactor, device.minAvailableVideoZoomFactor), device.maxAvailableVideoZoomFactor)
-            device.unlockForConfiguration()
-            applyOutputMirroring()
-            DispatchQueue.main.async { [weak self] in
-                self?.currentPosition = newPosition
-                self?.availableZoomOptions = newZoomOpts
-                self?.currentZoomFactor = initialFactor
-            }
+            viewfinderOutput.connection(with: .video)?.isEnabled = isViewfinderOutputActive
         }
+        #endif
     }
 
-    private func applyOutputMirroring() {
-        let shouldMirror = currentPosition == .front && frontCameraMirrored
-        for output in [photoOutput as AVCaptureOutput, movieOutput as AVCaptureOutput] {
-            guard let connection = output.connection(with: .video),
-                  connection.isVideoMirroringSupported else { continue }
+    /// What the viewfinder shows now, small and blurred, to cover it while the cameras switch.
+    func viewfinderStill() async -> UIImage? {
+        #if targetEnvironment(simulator)
+        guard let image = SimulatorFeed.shared.current else { return nil }
+        return await viewfinder.renderer.blurredStill(of: image)
+        #else
+        sessionQueue.async { [weak self] in
+            self?.viewfinderOutput.connection(with: .video)?.isEnabled = true
+        }
+        guard let frame = await viewfinder.renderer.nextFrame(timeout: 0.35) else { return nil }
+        return await viewfinder.renderer.blurredStill(of: frame)
+        #endif
+    }
+
+    /// Must be called on sessionQueue.
+    private func switchDevice(to position: AVCaptureDevice.Position) -> Bool {
+        guard let device = bestVideoDevice(for: position),
+              let input = try? AVCaptureDeviceInput(device: device) else { return false }
+
+        session.beginConfiguration()
+        let oldInputs = session.inputs.filter { ($0 as? AVCaptureDeviceInput)?.device.hasMediaType(.video) == true }
+        oldInputs.forEach(session.removeInput)
+        guard session.canAddInput(input) else {
+            oldInputs.filter(session.canAddInput).forEach(session.addInput)
+            applyMirroring(for: currentPosition)
+            session.commitConfiguration()
+            return false
+        }
+        session.addInput(input)
+        select4to3Format(for: device)
+        configurePhotoOutputForSpeed()
+        publishFlashAvailability()
+        let zoomOptions = buildZoomOptions(for: device)
+        let initialFactor = startingZoomFactor(for: device)
+        try? device.lockForConfiguration()
+        device.videoZoomFactor = min(max(initialFactor, device.minAvailableVideoZoomFactor), device.maxAvailableVideoZoomFactor)
+        device.unlockForConfiguration()
+        configureViewfinderConnection()
+        // On until the new camera's first frames have arrived.
+        viewfinderOutput.connection(with: .video)?.isEnabled = true
+        applyMirroring(for: position)
+        session.commitConfiguration()
+
+        DispatchQueue.main.async { [weak self] in
+            self?.currentPosition = position
+            self?.availableZoomOptions = zoomOptions
+            self?.currentZoomFactor = initialFactor
+        }
+        return true
+    }
+
+    /// Mirrors the viewfinder and everything captured. While switching cameras this has to be part of
+    /// the same session configuration: done from the view, it would flip the old camera's last frames.
+    private func applyMirroring(for position: AVCaptureDevice.Position) {
+        let shouldMirror = position == .front && frontCameraMirrored
+        for connection in session.connections where connection.isVideoMirroringSupported {
             connection.automaticallyAdjustsVideoMirroring = false
             connection.isVideoMirrored = shouldMirror
         }

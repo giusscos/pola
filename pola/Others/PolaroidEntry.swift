@@ -3,7 +3,7 @@ import SwiftData
 import UIKit
 
 @Model
-final class PolaroidEntry: Identifiable {
+nonisolated final class PolaroidEntry: Identifiable {
     var id: UUID = UUID()
     // Stored as an external file by SwiftData; CloudKit syncs it as a CKAsset.
     @Attribute(.externalStorage) var imageData: Data = Data()
@@ -25,6 +25,10 @@ final class PolaroidEntry: Identifiable {
     var isFavorite: Bool = false
     // Added in 1.0.9; earlier double exposures can't be told apart and stay false.
     var isDoubleExposure: Bool = false
+    // Added in 1.0.12. Empty until this print gets its own caption style; the library's is used meanwhile.
+    var captionFontRaw: String? = nil
+    var captionWeightRaw: String? = nil
+    var captionScale: Double = 1
 
     convenience init(
         image: UIImage,
@@ -84,7 +88,7 @@ final class PolaroidEntry: Identifiable {
 
     /// Downsampled image for grids. Decoding full-resolution photos for every cell exhausts
     /// memory with large libraries, so this decodes straight to `maxPixelSize`, from the memory or
-    /// disk cache when it can. Synchronous; views that scroll use `loadThumbnail` instead.
+    /// disk cache when it can. Synchronous; views that scroll use `PrintLibrary.loadThumbnail` instead.
     func thumbnail(maxPixelSize: CGFloat) -> UIImage? {
         let bucket = ThumbnailCache.bucket(for: maxPixelSize)
         if let cached = ThumbnailCache.memoryImage(id: id, bucket: bucket)
@@ -96,20 +100,6 @@ final class PolaroidEntry: Identifiable {
         }
         ThumbnailCache.writeInBackground(image, id: id, bucket: bucket)
         return image
-    }
-
-    /// The thumbnail if it is already in memory; never touches the disk or the photo.
-    func cachedThumbnail(maxPixelSize: CGFloat) -> UIImage? {
-        ThumbnailCache.memoryImage(id: id, bucket: ThumbnailCache.bucket(for: maxPixelSize))
-    }
-
-    /// Like `thumbnail`, but the disk read and the decode happen off the main actor.
-    func loadThumbnail(maxPixelSize: CGFloat) async -> UIImage? {
-        let bucket = ThumbnailCache.bucket(for: maxPixelSize)
-        let id = id
-        if let cached = ThumbnailCache.memoryImage(id: id, bucket: bucket) { return cached }
-        if let cached = await ThumbnailCache.diskImageInBackground(id: id, bucket: bucket) { return cached }
-        return await ThumbnailCache.makeThumbnailInBackground(from: imageData, id: id, bucket: bucket)
     }
 
     /// The most recent thumbnail made for this entry, whatever its size, if one is still in memory.

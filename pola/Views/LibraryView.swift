@@ -5,16 +5,19 @@ struct LibraryView: UIViewControllerRepresentable {
     @Environment(PhotoStore.self) private var store
     @Environment(\.modelContext) private var modelContext
     @Environment(PremiumManager.self) private var premium
-    @Query(sort: \PolaroidEntry.timestamp, order: .reverse) private var entries: [PolaroidEntry]
+    @Environment(PrintLibrary.self) private var library
     @Binding var isDetailOpen: Bool
     @Binding var isSelectMode: Bool
     @Binding var openEntryID: UUID?
+    let onClose: () -> Void
 
     func makeUIViewController(context: Context) -> UINavigationController {
         let vc = LibraryViewController()
         vc.store = store
         vc.premium = premium
         vc.modelContext = modelContext
+        vc.onClose = onClose
+        vc.library = library
         let coordinator = context.coordinator
         vc.onDetailStateChange = { [weak coordinator] isOpen in
             coordinator?.isDetailOpen = isOpen
@@ -32,17 +35,13 @@ struct LibraryView: UIViewControllerRepresentable {
         vc.store = store
         vc.premium = premium
         vc.modelContext = modelContext
+        guard let deepLinkID = openEntryID else { return }
         // SwiftUI calls this from inside a UIKit layout pass that UIKit observation-tracks (iOS 26+).
-        // Rebuilding the library's views inside that pass invalidates it again, which hangs the
-        // app or makes SwiftUI abort the presentation, so apply the changes right after it.
-        let entries = entries
-        let deepLinkID = openEntryID
+        // Changing the library's views inside that pass invalidates it again, which hangs the
+        // app or makes SwiftUI abort the presentation, so do it right after.
         DispatchQueue.main.async {
-            vc.setEntries(entries)
-            if let deepLinkID {
-                vc.requestDetail(for: deepLinkID)
-                openEntryID = nil
-            }
+            vc.requestDetail(for: deepLinkID)
+            openEntryID = nil
         }
     }
 

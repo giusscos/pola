@@ -115,7 +115,7 @@ struct ImportPhotoView: View {
 
     private var lockedPreview: (name: String, context: PaywallContext)? {
         if let filter, filter.isLocked(for: premium) { return (filter.name, .filter(filter.name)) }
-        if let lens, lens.isLocked(for: premium) { return (lens.name, .feature(.filmStocks)) }
+        if let lens, lens.isLocked(for: premium) { return (lens.name, .feature(.lenses)) }
         return nil
     }
 

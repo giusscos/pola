@@ -6,7 +6,6 @@
 "All features unlocked" = "Todos os recursos liberados";
 "Unlock Poly Premium" = "Desbloquear o Poly Premium";
 "Camera" = "Câmera";
-"Default Filter" = "Filme padrão";
 "None" = "Nenhum";
 "Video" = "Vídeo";
 "Record audio" = "Gravar áudio";
@@ -21,14 +20,10 @@
 "Prints" = "Fotos";
 "Caption Font" = "Fonte da legenda";
 "Font Weight" = "Peso da fonte";
-"Caption prompt after photo" = "Pedir legenda após a foto";
 "iCloud" = "iCloud";
-"Sync with iCloud" = "Sincronizar com o iCloud";
-"Privacy" = "Privacidade";
 "Privacy Policy" = "Política de Privacidade";
 "Terms of Use" = "Termos de Uso";
 "App" = "App";
-"Feedback" = "Feedback";
 "Show Onboarding" = "Mostrar apresentação";
 
 /* Camera / ContentView */
@@ -42,8 +37,6 @@
 "VIDEO" = "VÍDEO";
 "PHOTO" = "FOTO";
 "TIME LAPSE" = "TIME-LAPSE";
-"Interval" = "Intervalo";
-"Duration" = "Duração";
 "Output" = "Saída";
 
 /* Library */
@@ -77,13 +70,12 @@
 /* Onboarding */
 "Get Started" = "Começar";
 "Continue" = "Continuar";
-"Poly." = "Poly.";
 "Authentic instant photos,\ndirect from your camera." = "Fotos instantâneas de verdade,\ndireto da sua câmera.";
 "Camera\nAccess" = "Acesso à\ncâmera";
 
 /* Paywall */
 "Caption Style" = "Estilo da legenda";
-"6 fonts × 4 weights" = "6 fontes × 4 pesos";
+"6 fonts, for all prints or just one" = "6 fontes, para todas as fotos ou só uma";
 "Clean Exports" = "Exportações sem logo";
 "Poly Premium" = "Poly Premium";
 "Unlock the full experience" = "Libere a experiência completa";
@@ -103,15 +95,10 @@
 "Apply" = "Aplicar";
 
 /* Dynamic format strings */
-"Interval: %d s between shots" = "Intervalo: %d s entre as fotos";
-"Duration: %@" = "Duração: %@";
 "%d separate photo prints" = "%d fotos separadas";
 "Total frames: %d" = "Total de quadros: %d";
-"Between photos: %d s" = "Entre as fotos: %d s";
-"Total duration: %d s" = "Duração total: %d s";
 
 /* Conversion & premium experience */
-"Show app logo on exports" = "Mostrar o logo do app nas exportações";
 "Manage Subscription" = "Gerenciar assinatura";
 "Upgrade to Lifetime" = "Mudar para vitalício";
 "After upgrading to Lifetime, cancel your subscription in Manage Subscription so you aren't charged again." = "Depois de mudar para vitalício, cancele sua assinatura em Gerenciar assinatura para não ser cobrado de novo.";
@@ -139,7 +126,6 @@
 "Custom color" = "Cor personalizada";
 "Share as Story" = "Compartilhar no story";
 "%d FILM STOCKS" = "%d FILMES";
-"Shoot on\nreal film looks" = "Fotografe com\nvisual de filme real";
 "From warm golden tones to infrared and VHS horror. Pick a stock, press the shutter and watch your print develop." = "De tons dourados e quentes a infravermelho e terror em VHS. Escolha um filme, aperte o obturador e veja sua foto revelar.";
 "%d Film Stocks" = "%d filmes";
 "Colored Frames" = "Molduras coloridas";
@@ -197,10 +183,8 @@
 
 /* Previously unlocalized UI, fonts & accessibility */
 "Mirror front camera" = "Espelhar câmera frontal";
-"When enabled, the selfie camera preview and captures appear like a mirror." = "Quando ativado, a visualização e as fotos da câmera frontal aparecem espelhadas.";
 "Print animation" = "Animação da foto";
 "Your prints sync automatically via iCloud. You can manage iCloud access in Settings > Apple Account > iCloud." = "Suas fotos são sincronizadas automaticamente pelo iCloud. Gerencie o acesso em Ajustes > Conta Apple > iCloud.";
-"Rate the App" = "Avaliar o app";
 "Filters" = "Filmes";
 "Original" = "Original";
 "Processing time lapse…" = "Processando time-lapse…";
@@ -208,13 +192,12 @@
 "Oldest First" = "Mais antigas primeiro";
 "No Results" = "Nenhum resultado";
 "No photos matching \"%@\"" = "Nenhuma foto corresponde a \"%@\"";
-"Search captions…" = "Buscar legendas…";
 "Loop" = "Repetir";
 "Play Once" = "Reproduzir uma vez";
 "Color" = "Cor";
 "Film stocks, formats, widget & more" = "Filmes, formatos, widget e mais";
 "Poly needs your camera to shoot photos, videos and time lapses that develop like instant film." = "O Poly precisa da câmera para tirar fotos, vídeos e time-lapses que revelam como filme instantâneo.";
-"Classic Film and Weird Film packs" = "Pacotes Filme Clássico e Filme Estranho";
+"Classic, Instant and Weird Film packs" = "Pacotes Classic, Instant e Weird Film";
 "1 day" = "1 dia";
 "1 month" = "1 mês";
 "1 year" = "1 ano";
@@ -244,6 +227,9 @@
 /* Lenses */
 "Lens" = "Lente";
 "No lens" = "Sem lente";
+"%d Lenses" = "%d lentes";
+"Grain, soft corners and light leaks" = "Granulação, cantos suaves e vazamentos de luz";
+"White" = "Branco";
 "Grain and vintage optics, stacked on top of any film." = "Granulação e lentes vintage, por cima de qualquer filme.";
 "All" = "Todos";
 "Add a caption..." = "Adicionar legenda...";
@@ -345,13 +331,63 @@
 "%@ free, then %@." = "%@ grátis, depois %@.";
 "Page %d of %d" = "Página %d de %d";
 
-/* What's New 1.0.9 */
-"4 new film stocks" = "4 filmes novos";
-"GLÖD night film with a red glow, faded FÖRN, TINN tintype and PRIKK newsprint dots." = "GLÖD, filme noturno com brilho vermelho, o desbotado FÖRN, o ferrótipo TINN e os pontos de jornal do PRIKK.";
-"Give the photos you already have a film stock and a frame, and watch them develop." = "Dê um filme e uma moldura às fotos que você já tem e veja-as revelar.";
-"A faster camera" = "Uma câmera mais rápida";
-"Tap to focus, pinch to zoom, flash, and the volume buttons take the shot." = "Toque para focar, pince para dar zoom, flash e fotos com os botões de volume.";
-"A tidier library" = "Uma biblioteca mais organizada";
-"Favorites, months, a filter for videos and time lapses, and Undo after deleting." = "Favoritas, meses, filtro para vídeos e time-lapses e Desfazer depois de apagar.";
-"Sharper shared prints" = "Fotos compartilhadas mais nítidas";
-"Prints you save or share are three times the resolution." = "As fotos que você salva ou compartilha têm o triplo da resolução.";
+/* Selection */
+"Select All" = "Selecionar Tudo";
+"Deselect All" = "Desmarcar Tudo";
+"1 selected" = "1 selecionado";
+"%d selected" = "%d selecionados";
+
+/* Library filters, caption style and photo view */
+"Search captions, films, dates" = "Busque legendas, filmes, datas";
+"Caption Size" = "Tamanho da legenda";
+"Use Library Style" = "Usar o estilo da biblioteca";
+"Font and size change this print only." = "A fonte e o tamanho mudam só nesta foto.";
+"Play" = "Reproduzir";
+"Pause" = "Pausar";
+"Caption" = "Legenda";
+
+/* Settings, What's New 1.0.12 and App Store reviews */
+"Default film" = "Filme padrão";
+"Loaded when you open the app" = "Carregado ao abrir o app";
+"Use as Default" = "Usar como padrão";
+"Selfies look the way you see yourself in a mirror" = "As selfies aparecem como no espelho";
+"Sound in videos" = "Som nos vídeos";
+"Watch each photo slide out of the camera" = "Veja cada foto sair da câmera";
+"Ask for a caption" = "Pedir uma legenda";
+"Right after each photo" = "Logo após cada foto";
+"Printed in the corner of the photo" = "Impressa no canto da foto";
+"Poly logo" = "Logo do Poly";
+"Remove the Poly logo" = "Remover o logo do Poly";
+"On prints you save or share" = "Nas fotos que você salva ou compartilha";
+"You can also pinch in the library" = "Você também pode pinçar na biblioteca";
+"Your prints on the Home Screen" = "Suas fotos na Tela de Início";
+"Your prints are only on this device. Sign in to iCloud in the Settings app to sync them." = "Suas fotos estão só neste dispositivo. Inicie sessão no iCloud no app Ajustes para sincronizá-las.";
+"Write a Review" = "Escrever uma avaliação";
+"Send Feedback" = "Enviar feedback";
+"Help & About" = "Ajuda e informações";
+"Take a photo every" = "Tirar uma foto a cada";
+"Stop after" = "Parar após";
+"Font" = "Fonte";
+"A day to remember" = "Um dia para lembrar";
+"Handwriting comes in one weight." = "A letra manuscrita tem um só peso.";
+"To change a single print, open it in the library and tap Edit." = "Para mudar uma só foto, abra-a na biblioteca e toque em Editar.";
+"See the film before you shoot" = "Veja o filme antes de fotografar";
+"The viewfinder shows your film, lens and frame live." = "O visor mostra filme, lente e moldura ao vivo.";
+"Everything by the shutter" = "Tudo ao lado do disparador";
+"Lens, frame and film sit in one row, and you can drag the zoom control." = "Lente, moldura e filme ficam em uma linha, e você pode arrastar o controle de zoom.";
+"A faster library" = "Uma biblioteca mais rápida";
+"Search and filter your prints, and drag with two fingers to select many at once." = "Busque e filtre suas fotos, e arraste com dois dedos para selecionar várias de uma vez.";
+"A new photo view" = "Uma nova visualização de foto";
+"Browse your prints from the strip below, and tap one to hide everything else." = "Percorra suas fotos pela faixa inferior e toque em uma para ocultar todo o resto.";
+"A style for each caption" = "Um estilo para cada legenda";
+"Pick the font, weight and size for a single print." = "Escolha a fonte, o peso e o tamanho de uma única foto.";
+"What people say" = "O que as pessoas dizem";
+"Reviews from the App Store. What do you think of Poly?" = "Avaliações da App Store. O que você acha do Poly?";
+"5 out of 5 stars" = "5 de 5 estrelas";
+"Translated" = "Traduzida";
+"review.steelad6.title" = "Ótimo substituto";
+"review.steelad6.text" = "Costumo fotografar com filme, mas quando não estou com a minha câmera adoro usar este app! Simples, mas com tudo de que preciso 🎞️";
+"review.Hadn31.title" = "App incrível";
+"review.Hadn31.text" = "Maravilhosa! Gosto muito, principalmente porque funciona literalmente como uma instax (até o tempo de revelar a foto) + as legendas! Você fez um ótimo trabalho ✨🤌🏻";
+"review.Nene.cs.title" = "LINDÍSSIMA";
+"review.Nene.cs.text" = "visual e recursos de primeira";

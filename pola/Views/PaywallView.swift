@@ -5,6 +5,7 @@ import SwiftUI
 
 enum PremiumFeature: CaseIterable {
     case filmStocks
+    case lenses
     case frameColors
     case frameFormats
     case doubleExposure
@@ -18,6 +19,7 @@ enum PremiumFeature: CaseIterable {
     var icon: String {
         switch self {
         case .filmStocks:   "camera.filters"
+        case .lenses:       "camera.aperture"
         case .frameColors:  "paintpalette.fill"
         case .frameFormats: "aspectratio.fill"
         case .doubleExposure: "square.on.square"
@@ -33,6 +35,7 @@ enum PremiumFeature: CaseIterable {
     var color: Color {
         switch self {
         case .filmStocks:   Color(red: 1.0, green: 0.78, blue: 0.2)
+        case .lenses:       Color(red: 0.55, green: 0.80, blue: 0.95)
         case .frameColors:  Color(red: 1.0, green: 0.45, blue: 0.55)
         case .frameFormats: Color(red: 0.35, green: 0.85, blue: 0.9)
         case .doubleExposure: Color(red: 0.55, green: 0.6, blue: 1.0)
@@ -48,6 +51,7 @@ enum PremiumFeature: CaseIterable {
     var title: String {
         switch self {
         case .filmStocks:   String(format: NSLocalizedString("%d Film Stocks", comment: ""), allFilters.count)
+        case .lenses:       String(format: NSLocalizedString("%d Lenses", comment: ""), Lens.allCases.count)
         case .frameColors:  NSLocalizedString("Colored Frames", comment: "")
         case .frameFormats: NSLocalizedString("Frame Formats", comment: "")
         case .doubleExposure: NSLocalizedString("Double Exposure", comment: "")
@@ -62,11 +66,12 @@ enum PremiumFeature: CaseIterable {
 
     var subtitle: String {
         switch self {
-        case .filmStocks:   "Classic Film and Weird Film packs"
+        case .filmStocks:   "Classic, Instant and Weird Film packs"
+        case .lenses:       "Grain, soft corners and light leaks"
         case .frameColors:  "Any border color, on any print"
         case .frameFormats: "Square, Wide and Mini sizes"
         case .doubleExposure: "Two shots blended on one print"
-        case .captionStyle: "6 fonts × 4 weights"
+        case .captionStyle: "6 fonts, for all prints or just one"
         case .dateStamp:    "Retro date imprint on your shots"
         case .widget:       "A print a day on your Home Screen"
         case .printSheets:  "A4 layouts ready to print at home"
@@ -79,6 +84,7 @@ enum PremiumFeature: CaseIterable {
     var pitch: String {
         switch self {
         case .filmStocks:   "Every film stock, every look."
+        case .lenses:       "Grain and vintage optics, stacked on top of any film."
         case .frameColors:  "Give every print its own color."
         case .frameFormats: "Shoot square, wide or mini."
         case .doubleExposure: "Layer two shots into one dreamy print."
@@ -132,6 +138,9 @@ struct PaywallView: View {
     @State private var selectedProductID = PremiumManager.yearlyID
     @State private var didUnlock = false
     @State private var filterPreview: UIImage? = nil
+    @State private var sampleImages: [UIImage?] = [nil, nil, nil]
+    @State private var showsSamples = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var trialEligibleIDs: Set<String> = []
 
     private let accent = Color(red: 1.0, green: 0.8, blue: 0.3)
@@ -185,6 +194,7 @@ struct PaywallView: View {
             withAnimation(.spring(duration: 0.5, bounce: 0.2)) { didUnlock = true }
         }
         .task { renderFilterPreview() }
+        .task { await renderSamples() }
         .task {
             // Retry while the paywall is open, so it recovers once the connection is back.
             while premium.products.isEmpty, !Task.isCancelled {
@@ -215,12 +225,14 @@ struct PaywallView: View {
 
     private var paywallContent: some View {
         ZStack {
-            Circle()
-                .fill((contextFilter?.color ?? accent).opacity(0.14))
-                .frame(width: 320, height: 320)
-                .blur(radius: 80)
-                .offset(y: -200)
-                .accessibilityHidden(true)
+            if context != .onboarding {
+                Circle()
+                    .fill((contextFilter?.color ?? accent).opacity(0.14))
+                    .frame(width: 320, height: 320)
+                    .blur(radius: 80)
+                    .offset(y: -200)
+                    .accessibilityHidden(true)
+            }
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
@@ -232,9 +244,12 @@ struct PaywallView: View {
                     // Plans first, so the prices are on screen without scrolling.
                     pricingSection
                         .padding(.bottom, 20)
+                    leadingFeature
                     featureList
                     footerButtons
                 }
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
             }
             .overlay(alignment: .topTrailing) {
                 if let onClose {
@@ -291,27 +306,18 @@ struct PaywallView: View {
 
     private var header: some View {
         VStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(accent.opacity(0.15))
-                    .frame(width: 80, height: 80)
-                Image(systemName: context == .milestone ? "sparkles" : "crown.fill")
-                    .font(.system(size: 34))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [Color(red: 1.0, green: 0.9, blue: 0.4), Color(red: 1.0, green: 0.6, blue: 0.2)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+            if samples.isEmpty {
+                featureIcon
+            } else {
+                sampleFan
             }
-            .padding(.top, 36)
-            .padding(.bottom, 4)
 
             Text(LocalizedStringKey(headerTitle))
                 .scaledFont(30, weight: .bold, width: .expanded, relativeTo: .largeTitle)
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 32)
 
             Text(LocalizedStringKey(headerSubtitle))
                 .scaledFont(16, relativeTo: .subheadline)
@@ -322,32 +328,93 @@ struct PaywallView: View {
         .padding(.bottom, 22)
     }
 
+    private var featureIcon: some View {
+        let color = context.highlighted?.color ?? accent
+        return Image(systemName: context.highlighted?.icon ?? "crown.fill")
+            .font(.system(size: 34))
+            .foregroundStyle(color)
+            .frame(width: 80, height: 80)
+            .background(color.opacity(0.15), in: Circle())
+            .padding(.top, 36)
+            .padding(.bottom, 4)
+            .accessibilityHidden(true)
+    }
+
+    // MARK: - Sample prints
+
+    private struct Sample {
+        var film: String? = nil
+        var lens: Lens? = nil
+        var caption: String
+        var format: FrameFormat = .classic
+        var paper: Color = .white
+        var ink: Color = .black.opacity(0.65)
+        var font: PolaroidFont = .handwriting
+        var isStamped = false
+    }
+
+    /// Three prints that show what is being sold: left, middle, right. Empty for features that
+    /// don't change how a print looks.
+    private var samples: [Sample] {
+        switch context.highlighted {
+        case .lenses:
+            return Lens.allCases.map { Sample(lens: $0, caption: $0.name) }
+        case .frameColors:
+            return [("SOLVA", Color.black.opacity(0.65)), ("FLÄRN", .black.opacity(0.65)), ("VYLUR", .white.opacity(0.9))]
+                .map { name, ink in Sample(film: name, caption: name, paper: filmFilter(named: name)?.color ?? .white, ink: ink) }
+        case .frameFormats:
+            return [Sample(film: "SOLVA", caption: "", format: .square), Sample(film: "FLÄRN", caption: "", format: .wide),
+                    Sample(film: "LILJA", caption: "", format: .mini)]
+        case .captionStyle:
+            return [Sample(film: "SOLVA", caption: "Big Sur", font: .serif), Sample(film: "FLÄRN", caption: "Big Sur"),
+                    Sample(film: "LILJA", caption: "Big Sur", font: .sansExpanded)]
+        case .dateStamp:
+            return ["GRÅLT", "FLÄRN", "LILJA"].map { Sample(film: $0, caption: $0, isStamped: true) }
+        case nil, .filmStocks:
+            return ["FROSINN", "FLÄRN", "SKIFT"].map { Sample(film: $0, caption: $0) }
+        default:
+            return []
+        }
+    }
+
+    private var sampleFan: some View {
+        let samples = samples
+        return ZStack {
+            ForEach([0, 2, 1], id: \.self) { index in
+                let side = CGFloat(index - 1)
+                let sample = samples[index]
+                SamplePrint(image: sampleImages[index], caption: sample.caption, width: side == 0 ? 124 : 104,
+                            aspect: sample.format.imageAspect, paper: sample.paper, ink: sample.ink, font: sample.font,
+                            dateStamp: sample.isStamped ? polaroidDateStampText(.now) : nil)
+                    .shadow(color: .black.opacity(0.4), radius: 10, y: 5)
+                    .rotationEffect(.degrees(showsSamples ? side * 9 : 0))
+                    .offset(x: showsSamples ? side * 104 : 0, y: abs(side) * 10)
+            }
+        }
+        .frame(height: 176)
+        .padding(.top, 40)
+        .padding(.bottom, 14)
+        .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.3).delay(0.15)) { showsSamples = true }
+        }
+    }
+
+    private func renderSamples() async {
+        let samples = samples
+        guard contextFilter == nil, !samples.isEmpty,
+              let reference = UIImage(named: "filter_reference")?.preparingThumbnail(of: CGSize(width: 400, height: 400))
+        else { return }
+        for (index, sample) in samples.enumerated() {
+            sampleImages[index] = await FilmStockPreviews.renderPrint(filmFilter(named: sample.film)?.effect,
+                                                                      lens: sample.lens, from: reference)
+        }
+    }
+
     private var filterHeader: some View {
         VStack(spacing: 14) {
             if let filter = contextFilter {
-                VStack(spacing: 0) {
-                    ZStack {
-                        filter.color.opacity(0.2)
-                        if let filterPreview {
-                            Image(uiImage: filterPreview)
-                                .resizable()
-                                .scaledToFill()
-                                .transition(.opacity)
-                        } else {
-                            ProgressView().tint(.white)
-                        }
-                    }
-                    .frame(width: 168, height: 168 * 4 / 3)
-                    .clipped()
-                    .padding(.horizontal, 8)
-                    .padding(.top, 8)
-
-                    Text(filter.name)
-                        .font(.custom("Bradley Hand", size: 18))
-                        .foregroundStyle(.black.opacity(0.65))
-                        .frame(height: 40)
-                }
-                .background(.white)
+                SamplePrint(image: filterPreview, caption: filter.name, width: 184)
                 .shadow(color: filter.color.opacity(0.45), radius: 24, y: 8)
                 .rotationEffect(.degrees(-3))
                 .padding(.top, 44)
@@ -358,6 +425,8 @@ struct PaywallView: View {
                     .scaledFont(28, weight: .bold, width: .expanded, relativeTo: .largeTitle)
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.7)
+                    .padding(.horizontal, 32)
 
                 Text(verbatim: previewImage == nil
                      ? String(format: NSLocalizedString("Unlock all %d film stocks and keep every look.", comment: ""), allFilters.count)
@@ -383,44 +452,72 @@ struct PaywallView: View {
     // Two-column grid keeps all features and the plans above the fold on most phones.
     private var featureList: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-            ForEach(orderedFeatures, id: \.self) { f in
-                let isHighlighted = f == context.highlighted
+            ForEach(orderedFeatures.dropFirst(), id: \.self) { f in
                 VStack(alignment: .leading, spacing: 8) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 9)
-                            .fill(f.color.opacity(0.15))
-                            .frame(width: 34, height: 34)
-                        Image(systemName: f.icon)
-                            .font(.system(size: 15))
-                            .foregroundStyle(f.color)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: f.title)
-                            .scaledFont(14, weight: .semibold, relativeTo: .footnote)
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                        Text(LocalizedStringKey(f.subtitle))
-                            .font(.system(size: 12))
-                            .foregroundStyle(.white.opacity(dimmed(0.65)))
-                            .lineLimit(2, reservesSpace: true)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    featureBadge(f)
+                    featureText(f, reservesTwoLines: true)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-                .accessibilityElement(children: .combine)
-                .background(.white.opacity(isHighlighted ? 0.09 : 0.05), in: RoundedRectangle(cornerRadius: 14))
-                .overlay {
-                    if isHighlighted {
-                        RoundedRectangle(cornerRadius: 14)
-                            .strokeBorder(f.color.opacity(0.6), lineWidth: 1)
-                    }
-                }
+                .modifier(FeatureCard(outline: nil))
             }
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 20)
+    }
+
+    /// The feature someone tapped, or the films, across both columns.
+    @ViewBuilder
+    private var leadingFeature: some View {
+        if let f = orderedFeatures.first {
+            HStack(spacing: 12) {
+                featureBadge(f)
+                featureText(f)
+            }
+            .modifier(FeatureCard(outline: context.highlighted == nil ? nil : f.color))
+            .padding(.horizontal, 24)
+            .padding(.bottom, 10)
+        }
+    }
+
+    private func featureBadge(_ f: PremiumFeature) -> some View {
+        Image(systemName: f.icon)
+            .font(.system(size: 15))
+            .foregroundStyle(f.color)
+            .frame(width: 34, height: 34)
+            .background(f.color.opacity(0.15), in: RoundedRectangle(cornerRadius: 9))
+    }
+
+    private func featureText(_ f: PremiumFeature, reservesTwoLines: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: f.title)
+                .scaledFont(14, weight: .semibold, relativeTo: .footnote)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(LocalizedStringKey(f.subtitle))
+                .scaledFont(12, relativeTo: .caption)
+                .foregroundStyle(.white.opacity(dimmed(0.65)))
+                .lineLimit(2, reservesSpace: reservesTwoLines)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private struct FeatureCard: ViewModifier {
+        /// Set for the feature that opened the paywall.
+        let outline: Color?
+
+        func body(content: Content) -> some View {
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .accessibilityElement(children: .combine)
+                .background(.white.opacity(outline == nil ? 0.05 : 0.09), in: RoundedRectangle(cornerRadius: 14))
+                .overlay {
+                    if let outline {
+                        RoundedRectangle(cornerRadius: 14)
+                            .strokeBorder(outline.opacity(0.6), lineWidth: 1)
+                    }
+                }
+        }
     }
 
     // MARK: - Pricing
@@ -603,6 +700,7 @@ struct PaywallView: View {
             }
         }
         .padding(.horizontal, 24)
+        .frame(maxWidth: 560)
     }
 
     private var purchaseButton: some View {

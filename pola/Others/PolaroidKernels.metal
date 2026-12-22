@@ -12,14 +12,16 @@ extern "C" float4 thermalKernel(coreimage::sample_t s) {
     return float4(col, s.a);
 }
 
-extern "C" float4 vhsKernel(coreimage::sampler s, coreimage::destination dest, float time) {
+// `scale` is the image's size relative to a full photo. Below 1 the scanlines are finer than a pixel,
+// so they only darken the image, as they do when a full-size print is shown on screen.
+extern "C" float4 vhsKernel(coreimage::sampler s, coreimage::destination dest, float scale) {
     float2 coord = dest.coord();
-    float bleed = 3.0;
+    float bleed = 3.0 * scale;
     float4 px  = s.sample(s.transform(coord));
     float4 pxR = s.sample(s.transform(coord + float2(-bleed, 0)));
     float4 pxB = s.sample(s.transform(coord + float2( bleed, 0)));
     float4 mixed = float4(pxR.r, px.g, pxB.b, px.a);
-    float scanline = fmod(floor(coord.y), 2.0) < 1.0 ? 0.70 : 1.0;
+    float scanline = scale < 1.0 ? 0.85 : (fmod(floor(coord.y), 2.0) < 1.0 ? 0.70 : 1.0);
     return mixed * float4(float3(scanline), 1.0);
 }
 

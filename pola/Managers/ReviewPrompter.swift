@@ -18,6 +18,17 @@ enum ReviewPrompter {
     /// at all when the user explicitly asks for it.
     static let writeReviewURL = URL(string: "https://apps.apple.com/app/id6781238494?action=write-review")
 
+    private static let openedReviewPageKey = "openedReviewPage"
+
+    /// Whether to show other people's reviews and ask for one: never to someone who already went to write theirs.
+    static var shouldAskForReview: Bool {
+        !UserDefaults.standard.bool(forKey: openedReviewPageKey)
+    }
+
+    static func openedReviewPage() {
+        UserDefaults.standard.set(true, forKey: openedReviewPageKey)
+    }
+
     static func paywallShown() {
         lastPaywallShown = .now
     }
@@ -33,7 +44,8 @@ enum ReviewPrompter {
 
     static func requestIfAppropriate() {
         let defaults = UserDefaults.standard
-        guard defaults.integer(forKey: "totalPhotosCount") >= minimumPhotos,
+        guard shouldAskForReview,
+              defaults.integer(forKey: "totalPhotosCount") >= minimumPhotos,
               defaults.integer(forKey: captureDaysKey) >= minimumCaptureDays else { return }
 
         if let lastPaywallShown, Date.now.timeIntervalSince(lastPaywallShown) < paywallCooldown { return }

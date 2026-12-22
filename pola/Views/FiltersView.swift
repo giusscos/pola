@@ -3,6 +3,17 @@ import SwiftUI
 
 // MARK: - Filter Effect
 
+/// How a film is rendered: at the photo's own size by default, or small and moving for the viewfinder.
+nonisolated struct FilmRendering {
+    /// Image size relative to a full photo. A few effects are sized in photo pixels (grain, VHS
+    /// lines), and average out when a print is shown on screen; this gives a small image that look.
+    var detailScale: CGFloat = 1
+    /// Offset into the noise, so grain moves from frame to frame.
+    var grainShift: CGPoint = .zero
+    /// Fixes where glitches fall; `nil` picks a new place for every photo.
+    var glitchSeed: Double? = nil
+}
+
 nonisolated enum FilmFilterEffect {
     case chrome   // FLÄRN — Kodachrome-inspired pushed contrast
     case warm     // SOLVA — warm analog, Ektar-like
@@ -92,20 +103,20 @@ nonisolated enum FilmFilterEffect {
         FilmPipeline.apply(to: image, film: self, lens: nil)
     }
 
-    func apply(to input: CIImage) -> CIImage {
-        guard let graded = colorGraded(input) else { return input }
+    func apply(to input: CIImage, rendering: FilmRendering = FilmRendering()) -> CIImage {
+        guard let graded = colorGraded(input, rendering: rendering) else { return input }
         var result = graded
         if let lift = shadowLift {
             result = fadeFilm(result, lift: lift) ?? result
         }
         if let grain = grainContrast {
-            result = addFilmGrain(result, contrast: grain) ?? result
+            result = addFilmGrain(result, contrast: grain, rendering: rendering) ?? result
         }
         if let strength = vignetteStrength {
             result = addVignette(result, strength: strength, radius: vignetteRadius) ?? result
         }
         if appliesGloom {
-            result = addGloom(result) ?? result
+            result = addGloom(result, radius: 5 * rendering.detailScale) ?? result
         }
         // Never let an effect change the photo's size.
         return result.cropped(to: input.extent)
@@ -183,16 +194,36 @@ nonisolated enum FilmFilterEffect {
         return matrix.outputImage
     }
 
-    private func addFilmGrain(_ input: CIImage, contrast: CGFloat) -> CIImage? {
+    /// One noise sample per pixel of a full photo. Shown on screen, several of those pixels average
+    /// into one, which softens the grain but keeps the slight brightening it adds, so a small image
+    /// averages as many samples instead of just weakening the grain.
+    private func addFilmGrain(_ input: CIImage, contrast: CGFloat, rendering: FilmRendering) -> CIImage? {
+        let scale = max(rendering.detailScale, 0.1)
+        let samples = min(8, max(1, Int((1 / (scale * scale)).rounded())))
+        guard var result = blendGrain(input, contrast: contrast, shift: rendering.grainShift) else { return input }
+        for index in 1..<samples {
+            let shift = CGPoint(x: rendering.grainShift.x - CGFloat(index * 61), y: rendering.grainShift.y - CGFloat(index * 37))
+            guard let next = blendGrain(input, contrast: contrast, shift: shift) else { return result }
+            result = next.applyingFilter("CIMix", parameters: [
+                kCIInputBackgroundImageKey: result,
+                kCIInputAmountKey: 1 / CGFloat(index + 1),
+            ])
+        }
+        return result
+    }
+
+    private func blendGrain(_ input: CIImage, contrast: CGFloat, shift: CGPoint) -> CIImage? {
         guard let noiseFilter = CIFilter(name: "CIRandomGenerator"),
-              let rawNoise = noiseFilter.outputImage else { return input }
-        let cropped = rawNoise.cropped(to: input.extent)
-        guard let controls = CIFilter(name: "CIColorControls") else { return input }
+              let rawNoise = noiseFilter.outputImage else { return nil }
+        let cropped = rawNoise
+            .transformed(by: CGAffineTransform(translationX: shift.x, y: shift.y))
+            .cropped(to: input.extent)
+        guard let controls = CIFilter(name: "CIColorControls") else { return nil }
         controls.setValue(cropped, forKey: kCIInputImageKey)
         controls.setValue(0.0,      forKey: kCIInputSaturationKey)
         controls.setValue(contrast, forKey: kCIInputContrastKey)
-        guard let grain = controls.outputImage else { return input }
-        guard let blend = CIFilter(name: "CISoftLightBlendMode") else { return input }
+        guard let grain = controls.outputImage else { return nil }
+        guard let blend = CIFilter(name: "CISoftLightBlendMode") else { return nil }
         blend.setValue(grain, forKey: kCIInputImageKey)
         blend.setValue(input, forKey: kCIInputBackgroundImageKey)
         return blend.outputImage
@@ -208,10 +239,10 @@ nonisolated enum FilmFilterEffect {
 
     // CIGloom blurs, so it samples past the edges and grows the extent: clamp first so the
     // borders don't fade to transparent, then crop back to the original frame.
-    private func addGloom(_ input: CIImage) -> CIImage? {
+    private func addGloom(_ input: CIImage, radius: CGFloat) -> CIImage? {
         guard let gloom = CIFilter(name: "CIGloom") else { return input }
         gloom.setValue(input.clampedToExtent(), forKey: kCIInputImageKey)
-        gloom.setValue(5.0,   forKey: kCIInputRadiusKey)
+        gloom.setValue(radius, forKey: kCIInputRadiusKey)
         gloom.setValue(0.4,   forKey: kCIInputIntensityKey)
         return gloom.outputImage?.cropped(to: input.extent)
     }
@@ -221,13 +252,13 @@ nonisolated enum FilmFilterEffect {
         return kernel.apply(extent: input.extent, roiCallback: { _, rect in rect }, arguments: [input]) ?? input
     }
 
-    private func applyGeneralKernel(_ kernel: CIKernel?, to input: CIImage) -> CIImage {
-        guard let kernel else { return input }
+    private func applyVHS(to input: CIImage, detailScale: CGFloat) -> CIImage {
+        guard let kernel = Self.vhsKernel else { return input }
         let bleed: CGFloat = 4
         return kernel.apply(
             extent: input.extent,
             roiCallback: { _, rect in rect.insetBy(dx: -bleed, dy: 0) },
-            arguments: [input, 0.0 as Any]
+            arguments: [input, detailScale]
         ) ?? input
     }
 
@@ -243,7 +274,7 @@ nonisolated enum FilmFilterEffect {
         return matrix.outputImage
     }
 
-    private func colorGraded(_ input: CIImage) -> CIImage? {
+    private func colorGraded(_ input: CIImage, rendering: FilmRendering) -> CIImage? {
         switch self {
         case .chrome:
             guard let chrome   = CIFilter(name: "CIPhotoEffectChrome"),
@@ -350,7 +381,7 @@ nonisolated enum FilmFilterEffect {
             controls.setValue(0.95,   forKey: kCIInputContrastKey)
             controls.setValue(-0.05,  forKey: kCIInputBrightnessKey)
             guard let graded = controls.outputImage else { return tempOut }
-            return applyGeneralKernel(Self.vhsKernel, to: graded)
+            return applyVHS(to: graded, detailScale: rendering.detailScale)
 
         case .frosinn:
             guard let mono = CIFilter(name: "CIPhotoEffectMono") else { return input }
@@ -402,7 +433,7 @@ nonisolated enum FilmFilterEffect {
                     CIVector(x: split, y: split * 0.35),
                     max(2, shortSide * 0.025),
                     tearWidth,
-                    Double.random(in: 0...1000),
+                    rendering.glitchSeed ?? Double.random(in: 0...1000),
                 ]
             ) ?? punchy
 
@@ -581,6 +612,17 @@ nonisolated enum FilmStockPreviews {
             previews[stock.name] = stock.effect.apply(to: image)
         }
         return previews
+    }
+
+    /// `film` on a small photo, with grain and lines sized as they look on a full print.
+    @concurrent
+    static func renderPrint(_ film: FilmFilterEffect?, lens: Lens? = nil, from image: UIImage) async -> UIImage {
+        guard let input = CIImage(image: image) else { return image }
+        let shortSide = min(input.extent.width, input.extent.height)
+        let result = FilmPipeline.apply(to: input, film: film, lens: lens, orientation: .up,
+                                        rendering: .live(shortSide: shortSide, isStill: true))
+        guard let cgImage = FilmPipeline.context.createCGImage(result, from: input.extent) else { return image }
+        return UIImage(cgImage: cgImage)
     }
 
     /// `film` seen through each lens, keyed by lens name.
